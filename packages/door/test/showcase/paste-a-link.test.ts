@@ -9,6 +9,8 @@ import { outliner, until, untilAsync } from "../scratch";
 import { useShowcaseScreen } from "./harness";
 
 const AGENT = { kind: "agent", id: "paste-tester" } as never;
+/** How late the frame after the person's save is held (the door paints one 16 ms after the last, when the box gets to it). */
+const SAVED_FRAME_LATE_MS = 400;
 
 describe.skipIf(!outliner)("the showcase screen: paste a link", () => {
   const h = useShowcaseScreen();
@@ -83,14 +85,23 @@ describe.skipIf(!outliner)("the showcase screen: paste a link", () => {
     await until(() => h.S().focus === "stage", "in the stage");
     h.ch("e"); h.press({ kind: "enter" });
     await until(() => !!notes().draft, "the note in an edit");
+    // The person types into the edit they see: its frame is drawn (it covers the note), so the next one is the save's.
+    await until(() => !notes().surface.drawn, "the edit drawn");
     const d = notes().draft;
     d.row = d.lines.findIndex((l: string) => l.startsWith("- Paste here:")); d.col = d.lines[d.row].length;
+    // A busy box paints the frame after the save late (the nightly's each-file phase, 8 files at once: PIE-1822). Held
+    // late here on every run: the edit has closed and the reader hasn't drawn the saved note yet.
+    app.pace.lastPaint = Date.now() + SAVED_FRAME_LATE_MS;
     h.press({ kind: "paste", text: ` ${link}` });
     h.press({ kind: "char", ch: "s", ctrl: true });
     await untilAsync(async () => (await board.get(seeded.notes.pasteALink.id))!.text.includes(`- Paste here: ${link}`), "the paste saved", 8000);
-    await until(() => !notes().surface.editing, "the edit closed");
+    // The door's own frame, not one asked for here: `elements` lists what the reader last drew, and is refused between
+    // the edit closing and that frame (an agent's act isn't: the control socket draws the frame owed first, App.catchUp).
+    await until(() => !notes().surface.editing && !!notes().surface.drawn, "the edit closed and the saved note drawn");
     // The note says the link twice now (seeded and pasted): the pasted one is the last, and opens the rota too.
-    await followN((await elements()).map((e, i) => (e.label.includes(link) ? i + 1 : 0)).filter(Boolean).at(-1)!, "the pasted web link");
+    let said: number[] = [];
+    await untilAsync(async () => (said = (await elements()).map((e, i) => (e.label.includes(link) ? i + 1 : 0)).filter(Boolean)).length === 2, "the pasted link drawn after the seeded one", 8000);
+    await followN(said.at(-1)!, "the pasted web link");
     // A line's reference pasted (an agent's write this time): it opens the rota.
     const m = (await board.get(seeded.notes.pasteALink.id))!;
     await board.update(m.id, `${m.text}\n- And the line: ${line.text}`, m.revision!);
