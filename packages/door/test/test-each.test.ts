@@ -82,6 +82,13 @@ test("a test that failed by a thrown error of a class of its own says the error 
   expect(lines.slice(fills).some(l => l.startsWith("  (fail) the plug holds"))).toBe(true);
   // None of the source bun prints around the throw.
   expect(each.out).not.toContain("|");
+  // The night's ticket (scripts/nightly-red --tests) carries it under the file, above the test it failed.
+  const log = join(dir, "nightly.log");
+  writeFileSync(log, `━━ door: each file alone (test:each, 8 at once)\n${each.out}error: script "test:each" exited with code 1\n`);
+  const told = (await run([join(REPO, "scripts/nightly-red"), "--tests", log])).out.split("\n");
+  expect(told[0]).toBe(red);
+  expect(told.indexOf("  TapRefused: the tap is shut at the main")).toBeGreaterThan(0);
+  expect(told.indexOf("  TapRefused: the tap is shut at the main")).toBeLessThan(told.findIndex(l => l.startsWith("  (fail) the sink fills")));
 }, 60_000);
 
 test("a red file in the whole suite is named with its failing tests too; the suite's closing list repeats none of them", async () => {
