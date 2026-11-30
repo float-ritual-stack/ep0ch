@@ -53,6 +53,37 @@ test("a red file says which test failed and its assertion, and the nightly's tic
   expect(told.indexOf('  Received: "quiet"')).toBeGreaterThan(told.findIndex(l => l.startsWith("  (fail) the kettle boils two cups")));
 }, 60_000);
 
+// PIE-1822: Nov 29 and Nov 30 the each-file phase named paste-a-link's test and no reason. The test hadn't failed an
+// expect: the door refused an action, and bun prints a thrown error under its class's name (`ActionRefused: …`), never
+// `error: …`.
+test("a test that failed by a thrown error of a class of its own says the error too", async () => {
+  const dir = join(root, "scullery");
+  mkdirSync(dir, { recursive: true });
+  const red = join(dir, "sink.test.ts");
+  writeFileSync(red, [
+    'import { expect, test } from "bun:test";',
+    'class TapRefused extends Error { override name = "TapRefused"; constructor(m: string, readonly kind = "shut") { super(m); } }',
+    "const fill = () => {",
+    '  throw new TapRefused("the tap is shut at the main");',
+    "};",
+    'test("the sink fills", () => { fill(); });',
+    'test("the plug holds", () => { expect("drained").toBe("full"); });',
+    "",
+  ].join("\n"));
+  const each = await run(["sh", "scripts/test-each.sh", red]);
+  expect(each.code).toBe(1);
+  const lines = each.out.split("\n");
+  expect(lines[0]).toBe(`✗ ${red}`);
+  const fills = lines.findIndex(l => l.startsWith("  (fail) the sink fills"));
+  // The error's own line and where it was thrown, above its test; the next test keeps its own assertion.
+  expect(lines.slice(0, fills)).toContain("  TapRefused: the tap is shut at the main");
+  expect(lines.slice(0, fills).some(l => l.startsWith("  at ") && l.includes("sink.test.ts:4:"))).toBe(true);
+  expect(lines.slice(fills)).toContain("  error: expect(received).toBe(expected)");
+  expect(lines.slice(fills).some(l => l.startsWith("  (fail) the plug holds"))).toBe(true);
+  // None of the source bun prints around the throw.
+  expect(each.out).not.toContain("|");
+}, 60_000);
+
 test("a red file in the whole suite is named with its failing tests too; the suite's closing list repeats none of them", async () => {
   const dir = join(root, "larder");
   mkdirSync(dir, { recursive: true });
