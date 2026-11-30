@@ -16,11 +16,15 @@ if [ "$1" = --one ]; then
   # then its `(fail)` line. Those are kept, indented under the file's line: scripts/nightly-red reads them into the
   # night's ticket, and an unindented `(fail)` there would be pinned on whichever file the suite ran last. At most 8
   # lines and the place for a test, 5 tests for a file.
+  # The error is the line under the source's `^` mark: `error: …` for an expect, and the class's own name for anything
+  # else thrown (`ActionRefused: …`; PIE-1822: two nights named the test and no reason).
   said=$(printf '%s\n' "$out" | sed 's/\x1b\[[0-9;]*m//g' | awk '
     /^[0-9]+ tests? failed:$/ { exit }
     /^\(fail\) / { if (++fails <= 5) printf "%s  %s\n", block, $0; block = ""; inside = 0; next }
     /^ *\^ this test timed out/ { if (fails <= 5) { sub(/^ *\^ /, ""); print "  " $0 } next }
-    /^error: / && !inside { inside = 1; n = 0; at = 0 }
+    /^ *\^+ *$/ && !inside { caret = 1; next }
+    (/^error: / || (caret && NF)) && !inside { inside = 1; n = 0; at = 0 }
+    NF { caret = 0 }
     inside && NF {
       line = $0; sub(/^ +/, "", line)
       if (line ~ /^at .*:[0-9]+:[0-9]+\)?$/) { if (!at++) block = block "  " line "\n" }
