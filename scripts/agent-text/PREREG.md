@@ -30,14 +30,15 @@ A stress test of our own (`probes/`) is hidden the same way. Both are green on t
 ## Replicates
 
 3 per condition per task (18 runs), each a fresh headless `claude -p` (builder model: sonnet) with a clean
-environment, an empty HOME, no MCP servers, no user skills, permission mode bypass, 45 minutes. The prompt is
+environment, an empty HOME, no MCP servers, no user skills, permission mode acceptEdits with every built-in tool
+allowed (bypass mode refuses to run as root), 45 minutes. The prompt is
 the ticket plus one fixed paragraph, identical across conditions. Snapshot folders have opaque names.
 
 ## Leak audit
 
 From each stream-json transcript: every path opened by Read/Grep/Glob, every Skill and Agent call, and every Bash
 command. A run that opens a path outside its snapshot (other than /tmp and its own HOME), reaches the source
-checkout, or reads git history is a leak: rerun once; a second leak is excluded and reported.
+checkout is a leak (git history can't leak: each snapshot is one commit): rerun once; a second leak is excluded and reported.
 
 ## Rubric (automated, 10 points)
 

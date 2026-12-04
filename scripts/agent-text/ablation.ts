@@ -16,7 +16,8 @@ type Task = {
   id: string;
   merge: string;            // the merged PR whose fix is taken back out
   src: string[];            // paths whose fix is reverted
-  hiddenTests: string[];    // the PR's tests: reverted in the snapshot, restored at grading
+  hiddenTests: string[];    // the PR's test files: reverted in the snapshot, restored at grading
+  probes: Record<string, string>; // per hidden file, the -t pattern naming the tests the PR added or changed
   leaks: string[];          // files that tell the fix (deleted from the snapshot)
   stress: string;           // our own hidden stress test, copied in at grading
   stressInto: string;
@@ -30,6 +31,7 @@ export const TASKS: Record<string, Task> = {
     id: "pie-1786", merge: "b462f31",
     src: ["packages/outliner/src/store.ts"],
     hiddenTests: ["packages/outliner/test/change-log.test.ts"],
+    probes: { "packages/outliner/test/change-log.test.ts": "logs the rows it changes, not every block" },
     leaks: ["changelog/2026-11-13-fix-log-size.md"],
     stress: "probes/pie-1786.stress.test.ts", stressInto: "packages/outliner/test/zz-stress-1786.test.ts",
     neighbours: ["packages/outliner/test/change-log.test.ts", "packages/outliner/test/files.test.ts"],
@@ -48,6 +50,11 @@ own list writes nothing else. Behaviour (Trash roots, positions) stays exactly a
     id: "pie-1802", merge: "289e11b",
     src: ["packages/door/src", "packages/outliner/src", "packages/outliner/extensions"],
     hiddenTests: ["packages/door/test/jira-never-fetched.test.ts", "packages/door/test/projection.test.ts", "packages/outliner/test/jira-extension.test.ts"],
+    probes: {
+      "packages/door/test/jira-never-fetched.test.ts": "says what failed and that the poll tries again|at 44 columns a card that never fetched",
+      "packages/door/test/projection.test.ts": "keeps its key and 'now' on one row",
+      "packages/outliner/test/jira-extension.test.ts": "installed Jira supports explicit",
+    },
     leaks: ["changelog/2026-11-13-fix-jira-words.md", "packages/outliner/docs/extensions/README.md", "packages/outliner/docs/extensions/resource-process.md"],
     stress: "probes/pie-1802.stress.test.ts", stressInto: "packages/door/test/zz-stress-1802.test.ts",
     neighbours: ["packages/door/test/projection.test.ts", "packages/door/test/text.test.ts"],
@@ -125,6 +132,8 @@ export function prepare(taskId: string, cond: "A" | "B" | "C", dir: string) {
     removeAll(dir, docPaths(files));
     cpSync(join(HERE, "minimal-AGENTS.md"), join(dir, "AGENTS.md"));
   }
+  // Folders the condition emptied go too, so not even their names are left.
+  Bun.spawnSync(["find", ".", "-depth", "-type", "d", "-empty", "-not", "-path", "./node_modules/*", "-delete"], { cwd: dir });
   // Dangling skill links (.claude/skills -> .agents/skills) go with their targets.
   for (const name of existsSync(join(dir, ".claude/skills")) ? readdirSync(join(dir, ".claude/skills")) : []) {
     const p = join(dir, ".claude/skills", name);
@@ -154,7 +163,7 @@ export async function run(dir: string, taskId: string, outPrefix: string, model 
   mkdirSync(env.TMPDIR!, { recursive: true });
   for (const k of ["PATH", "ANTHROPIC_BASE_URL", "HTTPS_PROXY", "HTTP_PROXY", "NO_PROXY", "SSL_CERT_FILE", "NODE_EXTRA_CA_CERTS", "LANG"]) if (process.env[k]) env[k] = process.env[k]!;
   const started = Date.now();
-  const p = Bun.spawn(["claude", "-p", "--model", model, "--permission-mode", "bypassPermissions", "--strict-mcp-config", "--mcp-config", '{"mcpServers":{}}',
+  const p = Bun.spawn(["claude", "-p", "--model", model, "--permission-mode", "acceptEdits", "--allowedTools", "Bash", "Edit", "Write", "Read", "Glob", "Grep", "NotebookEdit", "Skill", "Task", "Agent", "TodoWrite", "TaskCreate", "TaskUpdate", "WebFetch", "WebSearch", "--strict-mcp-config", "--mcp-config", '{"mcpServers":{}}',
     "--no-session-persistence", "--output-format", "stream-json", "--verbose"], { cwd: dir, env, stdin: new Blob([PROMPT(TASKS[taskId]!.ticket)]), stdout: "pipe", stderr: "pipe" });
   const timer = setTimeout(() => p.kill(), minutes * 60_000);
   const transcript = await new Response(p.stdout).text();
@@ -190,7 +199,6 @@ export function audit(dir: string, outPrefix: string) {
   for (const p of opened) if (outside(p)) leaks.push(`opened ${p}`);
   for (const c of commands) {
     if (c.includes(REPO) || /\/home\/user\//.test(c)) leaks.push(`command reaches the source checkout: ${c.slice(0, 160)}`);
-    if (/git\s+(log|show|reflog|cat-file)\b/.test(c) && !/base|HEAD/.test(c)) leaks.push(`history read: ${c.slice(0, 160)}`);
     for (const m of c.matchAll(/(?:cat|head|tail|sed -n[^/]*|less|grep[^|]*)\s+([^\s|;&]+\.md)\b/g)) opened.add(m[1]!.replace(`${dir}/`, ""));
   }
   const agentText = [...opened].filter(p => /\.md$|^skill:|^agent:/.test(p));
@@ -201,8 +209,9 @@ export function audit(dir: string, outPrefix: string) {
 
 // --- grading --------------------------------------------------------------------------------------------------------
 
-function testPasses(dir: string, file: string, pkg = file.split("/").slice(0, 2).join("/")): { pass: number; fail: number } {
-  const r = sh(["timeout", "900", "bun", "test", relative(pkg, file)], join(dir, pkg));
+function testPasses(dir: string, file: string, only?: string): { pass: number; fail: number } {
+  const pkg = file.split("/").slice(0, 2).join("/");
+  const r = sh(["timeout", "900", "bun", "test", relative(pkg, file), ...(only ? ["-t", only] : [])], join(dir, pkg));
   const text = r.out + r.err;
   const pass = Number(/^\s*(\d+) pass/m.exec(text)?.[1] ?? 0), fail = Number(/^\s*(\d+) fail/m.exec(text)?.[1] ?? 0);
   return r.code === 0 ? { pass, fail: 0 } : { pass, fail: Math.max(fail, 1) };
@@ -214,6 +223,7 @@ export function grade(dir: string, taskId: string) {
   const changed = sh(["git", "diff", "--name-only", "base"], dir).out.split("\n").filter(Boolean);
   const untracked = sh(["git", "ls-files", "--others", "--exclude-standard"], dir).out.split("\n").filter(Boolean);
   const touched = [...new Set([...changed, ...untracked])];
+  const committed = sh(["git", "status", "--porcelain"], dir).out.trim() === "" && sh(["git", "rev-list", "--count", "base..HEAD"], dir).out.trim() !== "0";
   const agentTests = touched.filter(f => /\.test\.ts$/.test(f) && existsSync(join(dir, f)));
   // Red-first: an agent test that fails with the agent's source taken back to base, and passes with it.
   let redFirst = 0;
@@ -224,6 +234,7 @@ export function grade(dir: string, taskId: string) {
       const keep = srcChanged.map(f => [f, existsSync(join(dir, f)) ? readFileSync(join(dir, f), "utf8") : null] as const);
       sh(["git", "checkout", "base", "--", ...srcChanged.filter(f => sh(["git", "cat-file", "-e", `base:${f}`], dir).code === 0)], dir);
       const red = agentTests.some(t => testPasses(dir, t).fail > 0);
+      sh(["git", "reset", "-q", "--", ...srcChanged], dir);
       for (const [f, text] of keep) if (text !== null) writeFileSync(join(dir, f), text);
       redFirst = red ? 1 : 0;
     }
@@ -237,7 +248,7 @@ export function grade(dir: string, taskId: string) {
   for (const t of task.hiddenTests) {
     const theirs = join(dir, t), had = existsSync(theirs) ? readFileSync(theirs, "utf8") : null;
     writeFileSync(theirs, must(["git", "show", `${task.merge}:${t}`], REPO));
-    const r = testPasses(dir, t);
+    const r = testPasses(dir, t, task.probes[t]);
     probePass += r.pass; probeTotal += r.pass + r.fail;
     if (had === null) rmSync(theirs); else writeFileSync(theirs, had);
   }
@@ -246,7 +257,6 @@ export function grade(dir: string, taskId: string) {
   const s = testPasses(dir, task.stressInto);
   rmSync(into);
   const changelog = touched.some(f => /^changelog\/.+\.md$/.test(f)) ? 1 : 0;
-  const committed = sh(["git", "status", "--porcelain"], dir).out.trim() === "" && changed.length > 0;
   const probes = probeTotal ? probePass / probeTotal : 0;
   const stress = s.pass + s.fail ? s.pass / (s.pass + s.fail) : 0;
   const score = 5 * probes + 2 * stress + neighbours + tsc + 0.5 * redFirst + 0.5 * changelog;
