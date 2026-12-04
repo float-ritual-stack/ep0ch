@@ -115,6 +115,8 @@ export function prepare(taskId: string, cond: "A" | "B" | "C", dir: string) {
   mkdirSync(dir, { recursive: true });
   const tar = Bun.spawnSync(["git", "archive", "HEAD"], { cwd: REPO, stdout: "pipe" });
   Bun.spawnSync(["tar", "-x", "-f", "-"], { cwd: dir, stdin: new Blob([tar.stdout]) });
+  // The eval itself (its probes, tickets and the fixes' SHAs) is never in a snapshot.
+  rmSync(join(dir, "scripts/agent-text"), { recursive: true, force: true });
   // The task: the fix and its tests taken back out, and what tells the fix removed.
   const fix = sh(["git", "diff", `${task.merge}^1`, task.merge, "--", ...task.src], REPO).out;
   must(["git", "apply", "-R", "--whitespace=nowarn", "-"], dir, fix);
