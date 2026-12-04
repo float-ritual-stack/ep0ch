@@ -61,7 +61,7 @@ Before a PR claims a change works:
    that kind to the list, a file a line with an optional `-t <regex>` for the tests whose names match; a listed file
    that starts a host or a process fails the run (`scripts/host-free-guard.ts`), so it belongs in step 2 instead.
 2. The focused tests pass: the files you touched and their neighbours. That and step 1 are the whole gate
-   ([AGENTS.md](AGENTS.md#machines-checkouts-and-processes)). The door's tests start their own scratch outline host from
+   ([AGENTS.md](AGENTS.md#real-outlines-machines-processes)). The door's tests start their own scratch outline host from
    `../outliner` (`test/scratch.ts`; `EP0CH_OUTLINER` overrides it). outline-core's tests are pure. The Claude mod's
    run under `claude plugin test` (`claude` on PATH).
    - **Focused runs on float-2** go through `scripts/agent-env <name> --test -- timeout 900 bun test <files>`: two at
@@ -116,7 +116,7 @@ Before a PR claims a change works:
      (the protocol version, a copied module, a flag the binary reads). A test that fails only when wording or the
      implementation changes, and passes when the behaviour breaks, costs more than it catches.
    - A workflow test with real input beats twenty tidy unit tests of the parts: write the comment, make the syntax
-     mistake, save, and check nothing was lost ([Capture is more reliable than interpretation](AGENTS.md#capture-is-more-reliable-than-interpretation)).
+     mistake, save, and check nothing was lost ([Capture is more reliable than interpretation](AGENTS.md#how-the-parts-fit)).
      A malformed reference refused a bug report on Oct 9 while every parser unit was green. Tests that only pin a
      parser helper's internals, or repeat a ranking case an interaction test already drives, are merged or go.
    - It doesn't boot a host to test a pure function. A file that needs a host starts one in `beforeAll` and shares
@@ -147,7 +147,7 @@ The PR says what ran, the journey you drove, what was looked at, and what wasn't
 
 ## Review checklist
 
-The PR's one review ([AGENTS.md](AGENTS.md#fixtures-prs-and-merging)) goes through these sections in order; the
+The PR's one review ([AGENTS.md](AGENTS.md#prs)) goes through these sections in order; the
 author reads them once before opening it.
 
 ### 1. Architecture pass
@@ -169,7 +169,7 @@ author reads them once before opening it.
   reason written in the PR.
 - **Properties are open:** does a filter, group, sort or picker work for any property name, through the query
   grammar and the service's facets? A list of property keys in client code is a finding
-  ([AGENTS.md](AGENTS.md#properties-are-open)).
+  ([AGENTS.md](AGENTS.md#how-the-parts-fit)).
 - **One grammar:** do keys, layout operations and terms match the glossary and the other screens? For layout,
   the words are block, tile, container and screen ([Layout](packages/door/docs/UI-GRAMMAR.md#layout-block-tile-container-screen)).
 - **Did you really?** Check the diff uses the shared parts the brief named. Name any place where it built its own
@@ -284,7 +284,7 @@ Keeping this list honest, at each push-review round:
 
 ## Protocol and schema
 
-The policy is in [AGENTS.md](AGENTS.md#schema-and-protocol-one-version): one schema version, one protocol number.
+The policy is in [AGENTS.md](AGENTS.md#outlines-schema-protocol): one schema version, one protocol number.
 
 **Protocol and grammar.** outline-core's `protocol.ts` owns both numbers. `PROTOCOL` guards the wire and
 shared computations that place writes (draft.patch compare, anchors and patch-named ranges); its comment lists
@@ -328,7 +328,7 @@ timestamps.
 ## Branches, commits and pull requests
 
 Worktrees, one PR per experience, the one review and who merges are in
-[AGENTS.md](AGENTS.md#fixtures-prs-and-merging). Beyond those:
+[AGENTS.md](AGENTS.md#prs). Beyond those:
 
 - Don't commit runtime databases, sockets, logs, session exports, screenshots or unrelated local command files.
 - Prefer clean cutovers: migrate every caller, test and import, then remove obsolete code. Don't leave

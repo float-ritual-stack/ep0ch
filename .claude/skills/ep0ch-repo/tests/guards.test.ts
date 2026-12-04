@@ -1,7 +1,7 @@
 import type { On, ProcessRunResult } from 'claude-code'
 import { describe, expect, mock, test, tier } from 'claude-code/testing'
 
-import { guardOf, protocolRefusal } from '../hooks/guards'
+import { guardOf, protocolRefusal, shellStringRefusal } from '../hooks/guards'
 
 tier('user')
 
@@ -231,5 +231,19 @@ describe('what counts as the command', () => {
     expect(protocolRefusal(165, 166, 165, '1')).toBeNull()
     expect(protocolRefusal(166, 165, 165, '1')).toBeNull()
     expect(protocolRefusal(166, 166, 165, null)).toContain('use 167')
+  })
+})
+
+describe('a shell string is refused, a mention of one is not (AGENTS.md: never write bash -c)', () => {
+  test('bash -c, sh -lc and one behind timeout or agent-env are refused', () => {
+    expect(shellStringRefusal("bash -c 'cd /tmp && ls'")).toContain('bash -c is refused')
+    expect(shellStringRefusal("sh -lc 'echo hi'")).toContain('sh -c is refused')
+    expect(shellStringRefusal("timeout 60 bash -c 'bun test'")).toContain('bash -c is refused')
+    expect(shellStringRefusal("scripts/agent-env loki -- /bin/bash -c 'rm -r x'")).toContain('bash -c is refused')
+  })
+  test('a quoted mention, a script run by path and bash with a file are allowed', () => {
+    expect(shellStringRefusal('git commit -m "never write bash -c here"')).toBeNull()
+    expect(shellStringRefusal('bash scripts/nightly-main')).toBeNull()
+    expect(shellStringRefusal('grep -rn "sh -c" AGENTS.md')).toBeNull()
   })
 })

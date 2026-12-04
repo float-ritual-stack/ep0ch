@@ -47,10 +47,10 @@ test("file-reference evidence keeps the original byte revision separate from dec
 });
 
 test("expands current-user home references without treating the tilde as a workspace directory", () => {
-  expect(resolveReferencedPath("~/test/plan.md", "/workspace", "/home/evan")).toBe(
-    "/home/evan/test/plan.md",
+  expect(resolveReferencedPath("~/test/plan.md", "/workspace", "/home/wren")).toBe(
+    "/home/wren/test/plan.md",
   );
-  expect(() => resolveReferencedPath("~other/plan.md", "/workspace", "/home/evan")).toThrow(
+  expect(() => resolveReferencedPath("~other/plan.md", "/workspace", "/home/wren")).toThrow(
     "Only current-user home paths",
   );
 });
@@ -93,11 +93,11 @@ test("filters by basename and caps path candidates after directory-first sorting
   writeFileSync(join(workspace, "b-file"), "");
 
   try {
-    expect(completeReferencedPaths("", workspace, "/home/evan", 2)).toEqual([
+    expect(completeReferencedPaths("", workspace, "/home/wren", 2)).toEqual([
       { sourcePath: "z-dir/", isDirectory: true },
       { sourcePath: "a-file", isDirectory: false },
     ]);
-    expect(() => completeReferencedPaths("~other/file", workspace, "/home/evan")).toThrow(
+    expect(() => completeReferencedPaths("~other/file", workspace, "/home/wren")).toThrow(
       "Only current-user home paths",
     );
   } finally {
@@ -114,7 +114,7 @@ test("follows usable symlinks and skips dangling candidates", () => {
   symlinkSync("missing-target", join(workspace, "dangling-link"));
 
   try {
-    const candidates = completeReferencedPaths("", workspace, "/home/evan");
+    const candidates = completeReferencedPaths("", workspace, "/home/wren");
     expect(candidates).toContainEqual({ sourcePath: "dir-link/", isDirectory: true });
     expect(candidates).toContainEqual({ sourcePath: "file-link", isDirectory: false });
     expect(candidates.some((candidate) => candidate.sourcePath.startsWith("dangling-link"))).toBe(false);
