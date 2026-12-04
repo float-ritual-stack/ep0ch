@@ -10,6 +10,7 @@ const key = JSON.parse(readFileSync(join(out, "key.json"), "utf8")) as Record<st
 type Row = { id: string; task: string; cond: string; rep: number; score: number; judge: number | null; probes: string; stress: string; redFirst: number; changelog: number; tsc: number; neighbours: number; leaked: boolean; cost: number; minutes: number; turns: number; opened: string[] };
 const rows: Row[] = [];
 for (const [id, k] of Object.entries(key)) {
+  if ((k as { superseded?: boolean }).superseded) continue;
   const g = join(out, `${id}.grade.json`);
   if (!existsSync(g)) continue;
   const grade = JSON.parse(readFileSync(g, "utf8"));

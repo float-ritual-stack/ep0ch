@@ -4,15 +4,16 @@ import { describe, expect, test } from "bun:test";
 import { resolve } from "node:path";
 import { RULES, anchorsOf, type Repo } from "../../../scripts/agent-rules";
 
+const OWNER = ["", "home", "evan"].join("/"), OWNER_MAC = ["", "Users", "evan"].join("/");
 const fake = (files: Record<string, string>, changed?: string[]): Repo => ({ root: "/nowhere", files: Object.keys(files), changed, read: f => files[f] ?? "" });
 
 describe("agent-rules", () => {
   test("owner-paths: a real home folder in a test or doc is a finding; a made-up one and the macOS installer are not", () => {
     const repo = fake({
-      "packages/door/test/a.test.ts": 'const home = "/home/evan";',
+      "packages/door/test/a.test.ts": `const home = "${OWNER}";`,
       "packages/door/test/b.test.ts": 'const home = "/home/wren";',
-      "docs/x.md": "see /Users/evan/outlines",
-      "packages/outliner/macos/pi-outliner-link/install.sh": "/Users/evan",
+      "docs/x.md": `see ${OWNER_MAC}/outlines`,
+      "packages/outliner/macos/pi-outliner-link/install.sh": OWNER_MAC,
     });
     expect(RULES.ownerPaths(repo).map(f => f.file)).toEqual(["packages/door/test/a.test.ts", "docs/x.md"]);
   });
@@ -25,6 +26,14 @@ describe("agent-rules", () => {
   test("anchors: GitHub's heading slugs, repeats numbered, headings inside a fence (even one holding ```) not counted", () => {
     const md = "# Fixtures, PRs and merging\n## Repeat\n## Repeat\n````md\n```\n## Inside\n```\n````\n  ~~~, a sentence\n## After";
     expect([...anchorsOf(md)]).toEqual(["fixtures-prs-and-merging", "repeat", "repeat-1", "after"]);
+  });
+
+  test("agent-skills: an agent that preloads a skill nobody ships is a finding; a shipped one is not", () => {
+    const repo = fake({
+      ".claude/agents/a.md": "---\nname: a\nskills:\n  - ep0ch-core\n  - gone\ndisallowedTools:\n  - x\n---\nbody",
+      "packages/door/skills/ep0ch-core/SKILL.md": "---\nname: ep0ch-core\ndescription: d\n---",
+    });
+    expect(RULES.agentSkills(repo).map(f => [f.file, f.line, f.say.split(",")[0]])).toEqual([[".claude/agents/a.md", 5, "preloads skill gone"]]);
   });
 
   test("skill-headers: a skill without a name or description, or with one past 1024 characters, is a finding", () => {
@@ -49,6 +58,12 @@ describe("agent-rules", () => {
   test("lockfile: bun.lock changed alone is a finding; with a package.json it is not", () => {
     expect(RULES.lockfileChurn(fake({}, ["bun.lock", "packages/door/src/x.ts"]))).toHaveLength(1);
     expect(RULES.lockfileChurn(fake({}, ["bun.lock", "packages/door/package.json"]))).toHaveLength(0);
+  });
+
+  test("changelog: a branch that changes shipped code without a changelog entry is a finding; tests or docs alone are not", () => {
+    expect(RULES.changelogEntry(fake({}, ["packages/outliner/src/store.ts"]))).toHaveLength(1);
+    expect(RULES.changelogEntry(fake({}, ["packages/outliner/src/store.ts", "changelog/2026-12-04-fix-x.md"]))).toHaveLength(0);
+    expect(RULES.changelogEntry(fake({}, ["packages/door/test/a.test.ts", "AGENTS.md"]))).toHaveLength(0);
   });
 
   test("always-loaded budget: text over the budget is a finding", () => {

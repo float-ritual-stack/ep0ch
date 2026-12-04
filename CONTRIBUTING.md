@@ -1,9 +1,7 @@
 # Contributing
 
 [AGENTS.md](AGENTS.md) has the workflow rules. The door's [docs/UI-GRAMMAR.md](packages/door/docs/UI-GRAMMAR.md)
-has the words to use and the shared parts to build on; the outliner's
-[CONTRIBUTING.md](packages/outliner/CONTRIBUTING.md) has its source boundaries, correctness invariants and the
-Herdr live smoke test. Both packages are developed through live dogfooding: changes preserve canonical data,
+has the words to use and the shared parts to build on. Both packages are developed through live dogfooding: changes preserve canonical data,
 make incomplete results explicit, and are proved on the real surface (a door screen, Tree or Detail).
 
 ## Setup
@@ -134,9 +132,7 @@ Before a PR claims a change works:
    - Drive it with keys, and with injected SGR mouse sequences (`ESC [ < b ; x ; y M` press, `… m` release) for
      clicks, drags and the wheel.
    - Check the result with `peek` or `snap` on your own control socket.
-   - For Tree, Detail, pane orchestration or the host, the outliner's
-     [live smoke test](packages/outliner/CONTRIBUTING.md#live-smoke-test) and
-     [user-workflow walkthrough](packages/outliner/CONTRIBUTING.md#user-workflow-walkthrough) are the equivalent.
+   - For Tree, Detail, pane orchestration or the host, the same walk in a Herdr pane you started is the equivalent.
 
 7. A change meant to make drawing, layout or images faster or lighter gives `bun run bench:resize` (packages/door,
    `scripts/bench-resize.ts`) before and after, from one quiet box, never float-2's numbers; `--check` holds the
@@ -161,8 +157,7 @@ author reads them once before opening it.
   [Before adding a feature](packages/door/docs/UI-GRAMMAR.md#before-adding-a-feature). For the outliner, it builds
   on the existing renderers, components and actions: PreviewRegions (`src/detail-preview-regions.ts`), the
   property inspector (`src/property-inspector.ts`), reference completion (`src/reference-completion.ts`),
-  saved-view reads (`src/saved-view-read.ts`, `views.read`) and the action list (`src/outliner-actions.ts`); see
-  its [Source boundaries](packages/outliner/CONTRIBUTING.md#source-boundaries). Shared pure code lives in
+  saved-view reads (`src/saved-view-read.ts`, `views.read`) and the action list (`src/outliner-actions.ts`). Shared pure code lives in
   outline-core and is imported, never copied.
 - **No parallel implementation:** does it add a second reader, body renderer, pane model, search, editor,
   completion, presence view, parser or action path next to an existing one? A parallel implementation needs a
@@ -186,8 +181,8 @@ author reads them once before opening it.
 - **Versions:** wire and shared write-location changes bump `PROTOCOL`; parse/draw changes bump `GRAMMAR`
   ([Protocol and schema](#protocol-and-schema)).
 - **The map and the docs:** does a new or changed shared part need a row in the door's reuse map, with a
-  showcase section and seed content (`packages/door/src/showcase/`)? Is a new outliner shared part named in its
-  Source boundaries or `docs/ARCHITECTURE.md` so the next change finds it?
+  showcase section and seed content (`packages/door/src/showcase/`)? Is a new outliner shared part named where the next change finds it
+  (its module header, and the reuse map)?
 - **Ids, names, roles:** for each reference the change keeps (a tile, pane, note, outline, session), is it an id,
   a name or a role, and does it store only ids or roles ([ADR 0001](docs/adr/0001-ids-names-roles.md))?
 - **Demo it in the kitchen sink** ([the door's rules](.claude/rules/door.md#demo-it-in-the-kitchen-sink)).

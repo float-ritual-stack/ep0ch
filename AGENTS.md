@@ -84,4 +84,4 @@ workboard works** (`ep0ch show --ws pie d5b3e557-a166-4c50-baad-7a0ed8db8fe6`); 
 - One review per PR: CodeRabbit, else one Codex pass asking each finding's concrete failure; docs-only PRs carry
   `[skip review]`. Never tag a bot.
 - A ticket closed for performance, infrastructure, cost, an incident or architecture gets `[notable::<kind>]`.
-- Builders: `scripts/builder`, [Records](docs/agents/records.md). Bugs: the `diagnosing-bugs` skill, red first.
+- Builders: `scripts/builder`. Bugs: a red reproduction before any fix.

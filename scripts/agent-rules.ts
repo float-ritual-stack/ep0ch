@@ -108,6 +108,15 @@ export function lockfileChurn(repo: Repo): Finding[] {
   return [];
 }
 
+/** A branch that changes what ships carries its changelog entry, `changelog/<date>-<branch>.md` (12 of 18 builders in
+ * the agent-text ablation shipped without one, whatever the docs said). */
+export function changelogEntry(repo: Repo): Finding[] {
+  const changed = repo.changed ?? [];
+  const ships = changed.filter(f => /^packages\/[^/]+\/(src|extensions|hooks)\//.test(f) && !/\/test\//.test(f));
+  if (!ships.length || changed.some(f => /^changelog\/.+\.md$/.test(f))) return [];
+  return [{ rule: "changelog", file: ships[0]!, say: `${ships.length} shipped file(s) changed and no changelog/<date>-<branch>.md: add one (### title, then what changed and what to run)` }];
+}
+
 /** The text every session loads stays inside its budget: what a check can hold goes in a check, not here. */
 export function alwaysLoadedBudget(repo: Repo): Finding[] {
   const budgetFile = "scripts/agent-text-budget.json";
@@ -117,7 +126,20 @@ export function alwaysLoadedBudget(repo: Repo): Finding[] {
   return bytes > budget.bytes ? [{ rule: "always-loaded-budget", file: budgetFile, say: `always-loaded text is ${bytes} bytes, over the budget of ${budget.bytes}: turn a rule into a check instead of adding prose` }] : [];
 }
 
-export const RULES = { ownerPaths, docLinks, skillHeaders, migrations, lockfileChurn, alwaysLoadedBudget };
+/** An agent definition's `skills:` preload names a skill this repository ships; a deleted one would load nothing. */
+export function agentSkills(repo: Repo): Finding[] {
+  const skills = new Set(repo.files.map(f => /(?:^\.claude\/skills|^packages\/[^/]+\/(?:pi-extension\/)?skills)\/([^/]+)\/SKILL\.md$/.exec(f)?.[1]).filter(Boolean));
+  const out: Finding[] = [];
+  for (const file of repo.files.filter(f => /^\.claude\/agents\/[^/]+\.md$/.test(f))) {
+    const head = /^---\n([\s\S]*?)\n---/.exec(repo.read(file))?.[1] ?? "";
+    const list = /^skills:\n((?:\s+- .+\n?)+)/m.exec(head)?.[1] ?? "";
+    for (const name of list.split("\n").map(l => l.replace(/^\s+- /, "").trim()).filter(Boolean))
+      if (!skills.has(name)) out.push({ rule: "agent-skills", file, line: 1 + head.split("\n").findIndex(l => l.trim() === `- ${name}`) + 1, say: `preloads skill ${name}, which no SKILL.md here is named: drop it or ship the skill` });
+  }
+  return out;
+}
+
+export const RULES = { ownerPaths, docLinks, skillHeaders, agentSkills, migrations, lockfileChurn, changelogEntry, alwaysLoadedBudget };
 
 export function repoAt(root: string): Repo {
   const git = (...args: string[]) => Bun.spawnSync(["git", ...args], { cwd: root }).stdout.toString().split("\n").filter(Boolean);

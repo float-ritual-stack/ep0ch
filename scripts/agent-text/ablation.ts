@@ -166,14 +166,13 @@ export async function run(dir: string, taskId: string, outPrefix: string, model 
   for (const k of ["PATH", "ANTHROPIC_BASE_URL", "HTTPS_PROXY", "HTTP_PROXY", "NO_PROXY", "SSL_CERT_FILE", "NODE_EXTRA_CA_CERTS", "LANG"]) if (process.env[k]) env[k] = process.env[k]!;
   const started = Date.now();
   const p = Bun.spawn(["claude", "-p", "--model", model, "--permission-mode", "acceptEdits", "--allowedTools", "Bash", "Edit", "Write", "Read", "Glob", "Grep", "NotebookEdit", "Skill", "Task", "Agent", "TodoWrite", "TaskCreate", "TaskUpdate", "WebFetch", "WebSearch", "--strict-mcp-config", "--mcp-config", '{"mcpServers":{}}',
-    "--no-session-persistence", "--output-format", "stream-json", "--verbose"], { cwd: dir, env, stdin: new Blob([PROMPT(TASKS[taskId]!.ticket)]), stdout: "pipe", stderr: "pipe" });
+    "--no-session-persistence", "--output-format", "stream-json", "--verbose"],
+    // Straight to files: a reader in this process can stall while another replicate is graded (spawnSync), and
+    // Claude Code drops a transcript's end when its reader falls 30 s behind.
+    { cwd: dir, env, stdin: new Blob([PROMPT(TASKS[taskId]!.ticket)]), stdout: Bun.file(`${outPrefix}.jsonl`), stderr: Bun.file(`${outPrefix}.stderr`) });
   const timer = setTimeout(() => p.kill(), minutes * 60_000);
-  const transcript = await new Response(p.stdout).text();
-  const stderr = await new Response(p.stderr).text();
-  clearTimeout(timer);
   await p.exited;
-  writeFileSync(`${outPrefix}.jsonl`, transcript);
-  writeFileSync(`${outPrefix}.stderr`, stderr);
+  clearTimeout(timer);
   writeFileSync(`${outPrefix}.meta.json`, JSON.stringify({ exit: p.exitCode, minutes: (Date.now() - started) / 60_000, timedOut: Date.now() - started >= minutes * 60_000 }));
 }
 
