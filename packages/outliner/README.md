@@ -126,7 +126,7 @@ No shared user host is used.
 - Recoverable deletion preserves canonical structure and identity, excludes Trash content from normal queries/completions, and requires explicit identifier-confirmed purge.
 - Idempotent quick capture retains drafts and writes ordinary canonical children under one workspace Inbox without moving selection or navigation history.
 - Canonical bookmarks use one strict record per target beneath the durable Bookmarks system view; Tree and Detail toggle them optimistically, and the generic split navigator resolves each record back to its live target without rewriting target text.
-- Goto search combines immediate text matches, location context, and a document preview with optional bounded Jev ranking; exact UUIDs, pages, aliases, and Work IDs remain deterministic. Matching forgives punctuation ("Claude - now" is "claude now"), word order, a typo in a longer word and one missing word, always below every match as typed; the rungs are in [Architecture](docs/ARCHITECTURE.md#forgiving-search). `[[` completion and the Backlinks filter use the same matcher.
+- Goto search combines immediate text matches, location context, and a document preview with optional bounded Jev ranking; exact UUIDs, pages, aliases, and Work IDs remain deterministic. Matching forgives punctuation ("Claude - now" is "claude now"), word order, a typo in a longer word and one missing word, always below every match as typed. `[[` completion and the Backlinks filter use the same matcher.
 - Client-local multiline-expanded Tree rows support viewport-sized intra-block PageUp/PageDown without changing the Tree cursor.
 - Pi Markdown preview with line, page, endpoint, and mouse/trackpad scrolling.
 - Detail renders source-spanned Markdown, nested Obsidian callouts, generated embeds, Backlinks, and a structured property inspector through one PreviewRegion focus/action model while canonical source remains authoritative.
@@ -730,8 +730,7 @@ content events carry the changed block's parent, revision, change kind and
 declared actor. `ping` reports the outline file instance id: an opaque value made
 from the database UUID and this file's identity. After a disconnect, a changed id means restore/reset/import/recreate,
 so clients drop cached reads before asking `changes.since` for what was missed. `changes.since` returns changes in
-order, or an explicit reset when history is no longer retained. See
-[Change feed](docs/ARCHITECTURE.md#change-feed).
+order, or an explicit reset when history is no longer retained.
 
 The CLI resolves the same workspace-scoped socket and database as the service. `goto` accepts a full UUID, unique short prefix, or unambiguous fuzzy title/content query. Eight-character IDs are convenience labels, not a uniqueness guarantee; ambiguous queries return full-UUID candidates without changing selection. Work-ID configuration is normally one-time; allocation requires the exact block UUID and its latest integer `revision`, available in bounded `list` results. A successful allocation atomically persists both the immutable reservation and the block's `[work-id::…]` property/address; a failed request consumes neither the number nor a reservation.
 
@@ -2404,7 +2403,7 @@ when it saw a count of notes it was not listed, or more than could be listed), a
 none of them (PIE-978). `outliner agent site` and the Claude mod's `outline_site` run it. To place a block into a saved view, ask
 `views.planWrite` for the property patch each view
 needs, or why no patch can satisfy its query; `query.matches` says which of given
-blocks a query holds for. See [ARCHITECTURE](docs/ARCHITECTURE.md#saved-view-write-plans-viewsplanwrite).
+blocks a query holds for.
 
 ### Bounded block queries
 
@@ -2643,7 +2642,7 @@ continuation lines and nested items, never the preceding siblings or introductio
 IDs inside fenced or indented code examples do not declare addresses.
 
 The checklist service operations and identity-preserving write contract are
-documented in [Checklist items](docs/CHECKLIST_ITEMS.md), along with the
+documented in `src/checklist-items.ts`, along with the
 reader status controls, item-attached comments and live item queries.
 
 Detail read mode projects `!((block-id))` without changing authored text.
@@ -3193,7 +3192,7 @@ nothing.
 ### The outline host
 
 One host per user and machine serves every outline in the outlines folder on one socket,
-`<outlines>/.host/host.sock`, by name. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#the-outline-host).
+`<outlines>/.host/host.sock`, by name.
 
 ```sh
 bun run host                                       # serves ~/outlines (EP0CH_OUTLINES)
@@ -3322,7 +3321,7 @@ frames and forwarded request counts. Parse plus projection p95 must stay below
 100/250 ms at 1,000/5,000 blocks, and mutation-to-frame p95 below one second.
 These are same-host measurements; they do not establish SSH or bandwidth latency.
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for the outliner's source boundaries, invariants and live smoke test, and the repository's [CONTRIBUTING.md](../../CONTRIBUTING.md) for verification and the PR workflow. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for service boundaries, protocol flow, persistence, projections, and failure behavior.
+See the repository's [CONTRIBUTING.md](../../CONTRIBUTING.md) for verification and the PR workflow.
 
 ### Real Herdr keyboard E2E
 
@@ -3410,12 +3409,7 @@ latency evidence.
 
 ## Project documents
 
-- [Architecture](docs/ARCHITECTURE.md)
 - [Extensions: the four kinds, and rules](docs/extensions/README.md) (data, inline output, rich component, a whole tile; rules that decorate or run when a block matches)
-- [Contributing and delivery workflow](CONTRIBUTING.md)
-- [Proposed safety and Herdr/Pi implementation plan](docs/IMPLEMENTATION_PLAN.md)
-- [OpenCode port requirements](docs/OPENCODE_PORT.md)
-- [Archived early feedback](docs/archive/misc-feedback.md)
 
 ## Non-goals
 

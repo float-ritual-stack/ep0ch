@@ -104,7 +104,27 @@ export function guardOf(command: string, ctx: GuardContext): string | null {
     const why = refusalOf(words, ctx)
     if (why) return why
   }
-  return wholeSuiteRefusal(command, ctx) ?? budgetRefusal(command)
+  return wholeSuiteRefusal(command, ctx) ?? budgetRefusal(command) ?? shellStringRefusal(command)
+}
+
+const SHELLS = new Set(['sh', 'bash', 'zsh', 'dash'])
+
+/**
+ * `bash -c '…'` / `sh -c '…'` anywhere in the command (behind `timeout`, `env`, `ssh`, `tmux` or `agent-env` too):
+ * Claude Code stops a shell string it can't check for a permission prompt even under bypass, nothing can allow it,
+ * and the prompt waits in the person's session. A quoted mention (a commit message) is one word and never matches.
+ */
+export function shellStringRefusal(command: string): string | null {
+  for (const words of simpleCommands(command, { unwrap: false })) {
+    for (let i = 0; i < words.length - 1; i++) {
+      if (SHELLS.has(baseName(words[i]!)) && /^-[A-Za-z]*c[A-Za-z]*$/.test(words[i + 1]!)) {
+        return `${baseName(words[i]!)} -c is refused in this repository: Claude Code stops a shell string it can't check for a ` +
+          'permission prompt that nothing can allow, and it waits in the person\'s session. Run each command as its own Bash call; ' +
+          'start a background program with the Bash tool\'s run_in_background and stop it by its pid; clean up with `scripts/scratch-clean <dir>`.'
+      }
+    }
+  }
+  return null
 }
 
 /** The test-time budget (PIE-1422): scripts/test-budget.json, which only Evan raises. */

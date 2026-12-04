@@ -5,8 +5,6 @@ effort: low
 description: Takes an old or disputed ep0ch ticket (a bug report, or work said to be done) and checks it against today's main on a scratch outline - reproduces the bug or exercises the feature, then either reports it closable with evidence or fixes it test-first through a PR. Use for backlog sweeps, validate-lane sweeps and "is this still broken?".
 skills:
   - ep0ch-core
-  - diagnosing-bugs
-  - tdd
 disallowedTools:
   - mcp__ep0ch__show
   - mcp__ep0ch__door_open
@@ -30,7 +28,7 @@ before changing code, read `.claude/agents/ep0ch-builder.md` and follow its bran
 3. **Decide, with evidence:**
    - **Fixed, or shipped and working:** the command and its output, the commit or PR that fixed it if you can find
      it (`git log -S`, `git log --grep PIE-n`). Report it closable; loki closes it.
-   - **Still broken:** follow diagnosing-bugs. A failing test first, at a seam that reaches the real bug, then the
+   - **Still broken:** a failing test first, at a seam that reaches the real bug, then the
      fix, then the test green and the original reproduction re-run. Ship it as an ep0ch-builder would: one PR,
      `work_deliver`, and the PR number and sha to loki, who merges.
    - **Can't reproduce, and no fix found:** say exactly what you ran and on what. It is not "fixed" unless you can
