@@ -637,7 +637,7 @@ describe('register', () => {
     await session.clock.settle()
 
     expect(herdrOpens(session.runs, 'ensure-detail')).toHaveLength(1)
-    expect(session.toasts).toEqual(['Could not open PIE-7 in the Outliner: the Outliner Detail beside you is mid-edit; finish or cancel it there'])
+    expect(session.toasts).toEqual(['Not opened: the Outliner Detail beside you is mid-edit; finish or cancel it there · PIE-7'])
   })
 
   test("ensure-detail's refusal (two Trees in the tab) is the toast", async ($, on) => {
@@ -651,7 +651,7 @@ describe('register', () => {
     await session.clock.settle()
 
     expect(session.runs.some(run => run.argv.includes('link'))).toBe(false)
-    expect(session.toasts).toEqual(['Could not open PIE-7 in the Outliner: Multiple live Tree clients are registered in tab w:t1'])
+    expect(session.toasts).toEqual(['Not opened: Multiple live Tree clients are registered in tab w:t1 · PIE-7'])
   })
 
   test('a click and a show call at once run one after the other: the Detail the first opened is the one the second reuses', async ($, on) => {
@@ -758,8 +758,8 @@ describe('register', () => {
     }
 
     for (const [name, json, expected] of [
-      ['opens from the tile the door finds for its ssh connection', '{"tile":"claude","id":"t3","by":"port"}', ['--from', 'claude']],
-      ['opens where the screen\'s opens land, silently, when the door finds no tile', '{"tile":null,"id":null,"by":null}', []],
+      ['opens from the tile the door finds for its ssh connection', '{"tile":"claude","id":"t3","by":"port"}', ['--from', 'claude', '--pressed']],
+      ['opens where the screen\'s opens land, silently, when the door finds no tile', '{"tile":null,"id":null,"by":null}', ['--pressed']],
     ] as const) {
       test(`a Claude that came in over ssh (no tile variables) ${name}`, async ($, on) => {
         const asked: string[][] = []
@@ -795,7 +795,7 @@ describe('register', () => {
       expect(written.argv.slice(0, 3)).toEqual(['sh', '-c', 'printf "%s" "$1" > /dev/tty'])
       expect(asked[0]!.slice(0, 4)).toEqual(['ep0ch', 'act', 'host.tileOf', `mark=${token}`])
       const opened = session.runs.find(run => run.argv.includes('door-open'))!
-      expect(opened.argv.slice(opened.argv.indexOf('--actor') + 2)).toEqual(['--from', 't-0e6c7a52-3f1d-4b8e-9c2a-5d7f1e3b9a40'])
+      expect(opened.argv.slice(opened.argv.indexOf('--actor') + 2)).toEqual(['--from', 't-0e6c7a52-3f1d-4b8e-9c2a-5d7f1e3b9a40', '--pressed'])
       expect(session.toasts).toEqual([])
     })
 
@@ -1099,8 +1099,9 @@ describe('register', () => {
       await session.clock.settle()
 
       const opened = doorOpenOf(session.runs)!
-      expect(opened.argv.slice(-8)).toEqual([
-        'door-open', BLOCK, '--control', DOOR.EP0CH_CONTROL, '--actor', 'claude-code@garden-host', '--from', 't21',
+      // The person's own click: the door opens it on their press (PIE-1824); the `show` tool above is the model's, and isn't.
+      expect(opened.argv.slice(-9)).toEqual([
+        'door-open', BLOCK, '--control', DOOR.EP0CH_CONTROL, '--actor', 'claude-code@garden-host', '--from', 't21', '--pressed',
       ])
       expect(herdrOpens(session.runs, 'ensure-detail')).toEqual([])
       expect(session.toasts).toEqual([])
@@ -1118,7 +1119,7 @@ describe('register', () => {
       await drawn.press({ key: 'https://my.ep0ch.sh/pub/o/garden/p/PIE-7' })
       await session.clock.settle()
 
-      expect(session.toasts).toEqual(['Could not open PIE-7 in the Outliner: right holds an edit; an agent never takes it'])
+      expect(session.toasts).toEqual(['Not opened: right holds an edit; an agent never takes it · PIE-7'])
       expect(herdrOpens(session.runs, 'ensure-detail')).toEqual([])
     })
 

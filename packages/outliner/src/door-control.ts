@@ -63,9 +63,14 @@ export function doorRequest(path: string, request: Record<string, unknown>, time
  * person which tile the program named (PIE-1257: the silent landing hid a name the door could not resolve). Any other refusal (the reader holds an
  * edit, the screen can't open notes) is the answer, so the note never lands in
  * whatever reader the person has focused instead.
+ *
+ * `pressed` (PIE-1824): the person's own press in the caller's tile, which only the caller saw (Claude Code takes
+ * its terminal's mouse). The door then runs the open on their press: what holds an agent back while they type
+ * doesn't hold it, and their keys stay where they are.
  */
-export async function openInDoor(path: string, blockId: string, options: { actor: string; from?: string }): Promise<{ reader?: string | null; id?: string; tileNotFound?: string }> {
-  const request = { cmd: "act", action: "open", args: { id: blockId }, as: options.actor };
+export async function openInDoor(path: string, blockId: string, options: { actor: string; from?: string; pressed?: boolean }): Promise<{ reader?: string | null; id?: string; tileNotFound?: string }> {
+  // `pressed`: the person pressed for it in the caller's own tile (a link clicked in Claude Code): the door runs it on their press.
+  const request = { cmd: "act", action: "open", args: { id: blockId }, as: options.actor, ...(options.pressed ? { pressed: true } : {}) };
   type Opened = { reader?: string | null; id?: string; tileNotFound?: string };
   if (options.from) {
     const from = options.from;

@@ -104,7 +104,7 @@ Writing
 Panes, links and the door
   select --id <id>                     the block Tree selects
   link <pi-outliner:// url> [--tree-client <id> | --detail-client <id> | --source-client <id> …]
-  door-open <id> [--control <socket>] [--actor <id>] [--from <tile>]
+  door-open <id> [--control <socket>] [--actor <id>] [--from <tile>] [--pressed]
 
 Outlines
   outlines [--json]                    the host's outlines
@@ -182,8 +182,9 @@ if(process.argv[2]==='doctor'){
  process.exit(report.ok?0:1);
 }
 /**
- * `door-open <block-id> [--control <socket>] [--actor <id>] [--from <tile>]`:
- * shows a block in ep0ch-door as an agent's `open` (see src/door-control.ts).
+ * `door-open <block-id> [--control <socket>] [--actor <id>] [--from <tile>] [--pressed]`:
+ * shows a block in ep0ch-door as an agent's `open` (see src/door-control.ts);
+ * `--pressed` says the person pressed for it in the caller's tile (the Claude mod's link press).
  * `--from` is the tile the caller runs in (EP0CH_TILE): the door puts it where
  * that tile's opens land. Without it, a terminal on stdin is asked which tile it
  * is (`OSC 7501 ; ?tile`, PIE-1306): a program ssh'd in from a tile has no
@@ -196,7 +197,7 @@ if (process.argv[2] === "door-open") {
   try {
     parsed = parseArgs({
       args: process.argv.slice(3),
-      options: { control: { type: "string" }, actor: { type: "string" }, from: { type: "string" } },
+      options: { control: { type: "string" }, actor: { type: "string" }, from: { type: "string" }, pressed: { type: "boolean" } },
       allowPositionals: true,
       strict: true,
     });
@@ -222,7 +223,7 @@ if (process.argv[2] === "door-open") {
     // No --from: the terminal says which tile this runs in (PIE-1306), when stdin is one this program may ask.
     // Asked of the controlling terminal (/dev/tty): stdout is often a pipe or a file, and the answer comes on stdin.
     const from = values.from ?? (await import("./program-status-emit").then(m => m.tileFromTerminal(q => { const fd = openSync("/dev/tty", "w"); try { writeSync(fd, q); } finally { closeSync(fd); } })));
-    const opened = await openInDoor(control, blockId, { actor: values.actor ?? "agent", ...(from ? { from } : {}) });
+    const opened = await openInDoor(control, blockId, { actor: values.actor ?? "agent", ...(from ? { from } : {}), ...(values.pressed ? { pressed: true } : {}) });
     console.log(JSON.stringify(opened));
     if (opened.tileNotFound) console.error(`door-open: no tile ${opened.tileNotFound} in the door; opened by the screen's open rule. \`ep0ch act layout.get\` lists the tiles.`);
     process.exit(0);

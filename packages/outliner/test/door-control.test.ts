@@ -120,6 +120,11 @@ describe("showing a block in ep0ch-door", () => {
     expect(await new Response(ok.stdout).text()).toBe(`{"reader":"5","id":"${BLOCK}"}\n`);
     expect(await ok.exited).toBe(0);
     expect(door.requests[0]).toMatchObject({ as: "claude-code", args: { id: BLOCK, from: "claude" } });
+    expect(door.requests[0]).not.toHaveProperty("pressed");
+    // --pressed: the person's own press in the caller's tile travels on the request, for the door to run it on (PIE-1824).
+    const pressed = Bun.spawn([process.execPath, "src/cli.ts", "door-open", BLOCK, "--actor", "claude-code", "--from", "claude", "--pressed"], { env: { ...process.env, EP0CH_CONTROL: door.path }, stdout: "pipe", stderr: "pipe" });
+    expect(await pressed.exited).toBe(0);
+    expect(door.requests[1]).toMatchObject({ as: "claude-code", pressed: true, args: { id: BLOCK, from: "claude" } });
 
     const gone = run(join(door.dir, "gone.sock"));
     expect(await new Response(gone.stderr).text()).toContain("error: no door at");

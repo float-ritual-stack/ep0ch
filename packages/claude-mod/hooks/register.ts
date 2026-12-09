@@ -104,6 +104,7 @@ import {
 import type { DetailEntry, DetailSource, MentionRow, MentionsList, MentionsPrefs } from '../types'
 import {
   type DoorEnv,
+  doorOpenArgs,
   doorTileOf,
   envSummaryOf,
   inDoorEnv,
@@ -1806,8 +1807,8 @@ function shownText({ title, place, reader, waits }: Shown, reference: string): s
  * at a time, so concurrent clicks and tool calls open one Detail. Resolves to
  * the title and where it went; throws with the reason otherwise.
  */
-function openNote($: EngineInterface, workspace: Workspace | null, uri: string, actor: string, door?: string): Promise<Shown> {
-  const shown = showQueue.then(() => openNow($, workspace, uri, actor, door))
+function openNote($: EngineInterface, workspace: Workspace | null, uri: string, actor: string, door?: string, pressed = false): Promise<Shown> {
+  const shown = showQueue.then(() => openNow($, workspace, uri, actor, door, pressed))
   showQueue = shown.catch(() => {})
   return shown
 }
@@ -1840,7 +1841,7 @@ async function tileOfTerminal($: EngineInterface, control: string, actor: string
   }
 }
 
-async function openNow($: EngineInterface, workspace: Workspace | null, uri: string, actor: string, door?: string): Promise<Shown> {
+async function openNow($: EngineInterface, workspace: Workspace | null, uri: string, actor: string, door?: string, pressed = false): Promise<Shown> {
   const [{ EP0CH_CONTROL: given, HERDR_PANE_ID: paneId, HERDR_WORKSPACE_ID: herdrWorkspace }, tile, tileId] = await Promise.all([
     routeEnvOf($),
     $.env.get('EP0CH_TILE'),
@@ -1884,7 +1885,7 @@ async function openNow($: EngineInterface, workspace: Workspace | null, uri: str
     // From this tile, its opens' link; a door that doesn't know the tile (or is older than `from=`) is asked again
     // naming none, and lands it where its opens land. Never a reader by name: an agent naming the reader the person
     // reads is refused (ep0ch-door round 3), and where opens land never takes their keys.
-    const opened = await outliner(['door-open', outline ? formatEp0chBlockUri({ outline, machine: machine!, blockId: id, fragment: fragmentId }) : id, '--control', control, '--actor', actor, ...(from ? ['--from', from] : [])])
+    const opened = await outliner(doorOpenArgs({ target: outline ? formatEp0chBlockUri({ outline, machine: machine!, blockId: id, fragment: fragmentId }) : id, control, actor, from, pressed }))
     if (opened.exitCode === 0) {
       const destination = openedTileOf(opened.stdout)
       return { title: title ?? '', place: 'door', ...(destination ? { reader: destination.name } : {}) }
@@ -2548,7 +2549,6 @@ function outlineFlags(workspace: Workspace): string {
   return `${workspace.outline ? ` --ws ${workspace.outline}` : ''}${workspace.machine ? ` --machine ${workspace.machine}` : ''}`
 }
 
-/** A click on a reference: opened by `openNote`, or a toast saying why not. */
 /** Where this session's references link (PIE-926): the web client's origin (EP0CH_WEB_URL) and the session's outline. */
 async function webLinksFor($: EngineInterface, workspace: Workspace): Promise<WebLinks> {
   webOrigin ??= webOriginOf(await $.env.get('EP0CH_WEB_URL'))
@@ -2573,7 +2573,7 @@ async function openReference($: EngineInterface, workspace: Workspace, href: str
  */
 async function openUri($: EngineInterface, workspace: Workspace, uri: string, surface: RenderSurface): Promise<string | null> {
   try {
-    const shown = await openNote($, workspace, uri, await actorFor($, {}))
+    const shown = await openNote($, workspace, uri, await actorFor($, {}), undefined, true)   // pressed: the person's own click (doorOpenArgs, PIE-1824)
     // Here, from a press the pane couldn't be seated by (a door that had quit): say where it went.
     if (shown.place === 'here' && shown.waits) {
       $.ui.toast(`${shown.title || outlinerLabelOf(uri)} is open in the mentions pane, not on screen yet (${shown.waits}); no door answers: ${shown.noDoor ?? 'none reached'}; /mentions pane shows it.`, { timeoutMs: 8000 })
@@ -2591,7 +2591,7 @@ async function openUri($: EngineInterface, workspace: Workspace, uri: string, su
       return said
     }
     const reason = error instanceof Error ? error.message : String(error)
-    $.ui.toast(`Could not open ${outlinerLabelOf(uri)} in the Outliner: ${reason}`, { timeoutMs: 6000 })
+    $.ui.toast(`Not opened: ${reason} · ${outlinerLabelOf(uri)}`, { timeoutMs: 6000 })   // the reason leads: a toast's card shows its first lines (PIE-1824)
     return null
   }
 }
@@ -2757,8 +2757,8 @@ async function recordTouch($: EngineInterface, option: PluginOptions, touch: Ret
 let touchFailed = false
 
 /**
- * A file row pressed (PIE-602): the file, or its diff (`#diff`), opened in the door this Claude runs in, as an agent's
- * open lands (`ep0ch open file:<path>`). Outside a door there is no reader of files to open it in: the path is copied,
+ * A file row pressed (PIE-602): the file, or its diff (`#diff`), opened in the door this Claude runs in, where an agent's
+ * open lands (`ep0ch open file:<path>`), on the person's press (`--pressed`, PIE-1824). Outside a door there is no reader of files to open it in: the path is copied,
  * and the toast says so.
  */
 async function openFileTarget($: EngineInterface, ref: string, surface: RenderSurface): Promise<void> {
@@ -2773,7 +2773,7 @@ async function openFileTarget($: EngineInterface, ref: string, surface: RenderSu
     return
   }
   const against = diff ? snapshots.get(path) : undefined
-  const argv = ['ep0ch', 'open', `${FILE_REF}${path}`, ...(diff ? ['diff=true'] : []), ...(against ? [`against=${against}`] : []), '--as', await actorFor($, {}), '--json']
+  const argv = ['ep0ch', 'open', `${FILE_REF}${path}`, ...(diff ? ['diff=true'] : []), ...(against ? [`against=${against}`] : []), '--as', await actorFor($, {}), '--pressed', '--json']
   const ran = await $.process.run(argv, { env: { EP0CH_CONTROL: control }, timeoutMs: 15_000 }).catch((error: unknown) => ({ exitCode: 1, stdout: '', stderr: String(error) }))
   let answer: { opened?: boolean; reason?: string } | null = null
   try { answer = JSON.parse(ran.stdout) } catch { answer = null }

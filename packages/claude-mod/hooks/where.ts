@@ -84,3 +84,13 @@ export function doorTileOf(env: { EP0CH_TILE?: string; EP0CH_TILE_ID?: string })
   return env.EP0CH_TILE?.trim() || null
 }
 
+/**
+ * The outliner CLI's `door-open` arguments, as the mod runs it: the target, the door's socket, who opens it, the tile
+ * this Claude is drawn in when one is known, and `--pressed` when the person pressed for it here (a reference, a
+ * mention or a tool row clicked; PIE-1824): the door then opens it on their press, so nothing that holds an agent back
+ * while they type in this terminal holds their own click. Never for the model's own `door_open` or outline tools.
+ */
+export function doorOpenArgs(o: { target: string; control: string; actor: string; from?: string | null; pressed?: boolean }): string[] {
+  return ['door-open', o.target, '--control', o.control, '--actor', o.actor, ...(o.from ? ['--from', o.from] : []), ...(o.pressed ? ['--pressed'] : [])]
+}
+

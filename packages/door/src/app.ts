@@ -1315,9 +1315,9 @@ export class App implements Ctx {
    * the action before it runs, a refusal says why, and anything it says while it lands is "an agent (<id>) · …". A read
    * (ActionDef.reads: layout.get, view.get) changes nothing, so it says nothing unless it fails (PIE-1772).
    */
-  async act(req: ActRequest): Promise<unknown> {
+  async act(req: ActRequest, o: { pressed?: boolean } = {}): Promise<unknown> {
     this.pace.actedAt = Date.now();
-    const actor = agentActor(req.as);
+    const { actor, spend } = INVITES.forPress(agentActor(req.as), !!o.pressed);   // `pressed`: the person's own press in the program's tile (PIE-1824)
     const who = agentLabel(actor);
     return messageContext.run({ action: req.action, ...(req.tile ? { tile: req.tile } : {}) }, async () => {
       try {
@@ -1331,7 +1331,7 @@ export class App implements Ctx {
         const refused = e instanceof ActionRefused || e instanceof Offline;
         this.flash(refused ? `${who} · ${req.action} refused: ${e.message}` : `${who} · ${actionFailure(req.action, e)}`, 4000, { kind: refused ? "refusal" : "error", ...(!refused && e instanceof Error ? { stack: e.stack } : {}) });
         throw e;
-      }
+      } finally { spend(); }
     });
   }
 
