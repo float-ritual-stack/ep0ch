@@ -122,7 +122,7 @@ async function handle(req: any, d: ControlDeps): Promise<unknown> {
 
     const args = req.args && typeof req.args === "object" && !Array.isArray(req.args) ? req.args : {};
     if (req.address && req.action === "open") args.id = formatEp0chBlockUri({ ...req.address, blockId: args.id });
-    // `pressed`: the person pressed for it in the program's own tile (`ep0ch open … --pressed`, the Claude mod's link press): App.act runs it on their press.
+    // `pressed`: the person pressed for it in the program's own tile (`ep0ch open … --pressed`, the Claude mod's link press): App.act runs an `open` on their press, and nothing else.
     return d.app.act({ action: req.action, tile: typeof req.tile === "string" ? req.tile : undefined, args, as: typeof req.as === "string" ? req.as : undefined }, { pressed: req.pressed === true });
   }
   throw new Error(`unknown command ${req.cmd}; try peek, snap, actions or act`);
@@ -283,7 +283,7 @@ export function peekOutput(result: { screen: Record<string, any>; text: string[]
 export async function controlClient(args: string[], answered?: { ran?: true }): Promise<number> {
   let commandArgs = args.filter(a => a !== "--json" && a !== "--pressed");
   const wantsJson = args.includes("--json");
-  // `--pressed` (act, open): the person pressed for this in the program's own tile; the door runs it on their press (App.act).
+  // `--pressed` (open): the person pressed for this in the program's own tile; the door opens it on their press (App.act; an `open`'s alone).
   const pressed = args.includes("--pressed");
   const [cmd] = commandArgs;
   let arg = commandArgs[1];

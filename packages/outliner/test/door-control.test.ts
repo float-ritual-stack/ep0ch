@@ -146,6 +146,19 @@ describe("showing a block in ep0ch-door", () => {
     expect(door.requests.map(r => [r.args.from, r.pressed])).toEqual([[gone, true], [undefined, true]]);
   });
 
+  test("a pressed open naming a tile name the door lacks is asked again too: the door answers a press in the person's words (\"no tile is called <name> on the …\")", async () => {
+    door = await fakeDoor(request => (request.args.from ? { ok: false, error: "no tile is called claude-gone on the desk; its tiles: tree, reader" } : { ok: true, result: { reader: "side", id: BLOCK } }));
+    expect(await openInDoor(door.path, BLOCK, { actor: "claude-code", from: "claude-gone", pressed: true })).toEqual({ reader: "side", id: BLOCK, tileNotFound: "claude-gone" });
+    expect(door.requests.map(r => [r.args.from, r.pressed])).toEqual([["claude-gone", true], [undefined, true]]);
+    // Another tile's name in a refusal, or any other refusal, is the answer: never asked again.
+    door.requests.length = 0;
+    const other = await fakeDoor(() => ({ ok: false, error: "no tile is called claude-gone-too on the desk; its tiles: tree" }));
+    try {
+      await expect(openInDoor(other.path, BLOCK, { actor: "claude-code", from: "claude-gone", pressed: true })).rejects.toThrow("no tile is called claude-gone-too");
+      expect(other.requests).toHaveLength(1);
+    } finally { await other.close(); }
+  });
+
   test("the CLI's door-open follows the tile's outline session when its own socket went stale; a --control naming another is taken as given (PIE-604)", async () => {
     // The fake door serves `door.sock` in its folder: the outline's session folder (EP0CH_PLACE).
     door = await fakeDoor(() => ({ ok: true, result: { reader: "5", id: BLOCK } }));

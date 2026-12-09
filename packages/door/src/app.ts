@@ -1317,7 +1317,7 @@ export class App implements Ctx {
    */
   async act(req: ActRequest, o: { pressed?: boolean } = {}): Promise<unknown> {
     this.pace.actedAt = Date.now();
-    const { actor, spend } = INVITES.forPress(agentActor(req.as), !!o.pressed);   // `pressed`: the person's own press in the program's tile (PIE-1824)
+    const { actor, spend } = INVITES.forPress(agentActor(req.as), req.action, !!o.pressed);   // `pressed`: the person's own press in the program's tile, an `open`'s alone (PIE-1824)
     const who = agentLabel(actor);
     return messageContext.run({ action: req.action, ...(req.tile ? { tile: req.tile } : {}) }, async () => {
       try {

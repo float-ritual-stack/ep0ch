@@ -25,7 +25,7 @@ const ws: CliFlag = ["--ws <name>", "Use this outline"];
 const machine: CliFlag = ["--machine <ssh-name>", "Reach the outline on that machine (an ssh config name)"];
 const json: CliFlag = ["--json", "Print JSON"];
 const actor: CliFlag = ["--as <id>", "Record the action as this agent"];
-const pressed: CliFlag = ["--pressed", "The person pressed for it in the program's own tile (a link clicked in Claude): it runs on their press"];
+const pressed: CliFlag = ["--pressed", "The person pressed for it in the program's own tile (a link clicked in Claude): it opens on their press"];
 const target = [ws, machine];
 const sessionWs: CliFlag = ["--ws <name>", "Choose this outline's session on this machine"];
 const allSessions: CliFlag = ["--all", "Act on every session on this machine"];
@@ -230,7 +230,7 @@ export const CLI_COMMANDS: readonly CliCommand[] = [
     synopsis: "peek [<section>] [--json] [--remote <machine> [--ws <name>]]", flags: [json, ["--xray", "Include the screen's structure"], ["--full", "Include each tile's whole description"], ["--remote <machine>", "The door running on that machine, through its link (act, open, snap and actions take it too)"], actor],
     examples: ["ep0ch peek layout --json", "ep0ch peek --remote box-a --ws garden"] },
   { name: "act", group: "Agents", summary: "Run an action in the door",
-    synopsis: "act <action> [key=value …]", flags: [actor, pressed, json],
+    synopsis: "act <action> [key=value …]", flags: [actor, json],
     examples: ["ep0ch act screen.list", "ep0ch act layout.get --as gardener"], reference: "scripts" },
   { name: "actions", group: "Agents", summary: "List the door's actions and arguments",
     synopsis: "actions", flags: [], examples: ["ep0ch actions", "ep0ch --ws garden actions"] },

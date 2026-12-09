@@ -493,7 +493,9 @@ describe.skipIf(!outliner)("a link pressed in a terminal tile opens where the ti
 
     // A tile id the door no longer has (a Claude in a tmux attached from a tile since closed): asked again naming none,
     // as the person's own open naming no tile. It was refused ("no tile t-…: no tile has the id …").
-    for (const typing of [true, false]) test(`a press naming a tile the door no longer has lands where opens land: ${typing ? "the keys stay in the terminal they type in" : "with nobody typing, the reader takes the keys, as their own open's does"}`, async () => {
+    // A bare name it lacks (EP0CH_TILE with no id) is answered in the person's words on a press ("no tile is called …"): asked again too.
+    for (const [what, vars, gone] of [["id", { EP0CH_TILE: "", EP0CH_TILE_ID: "t-00000000-0000-4000-8000-000000000000" }, "t-00000000-0000-4000-8000-000000000000"], ["name", { EP0CH_TILE: "kettle-gone", EP0CH_TILE_ID: "" }, "kettle-gone"]] as const)
+    for (const typing of [true, false]) test(`a press naming a tile ${what} the door no longer has lands where opens land: ${typing ? "the keys stay in the terminal they type in" : "with nobody typing, the reader takes the keys, as their own open's does"}`, async () => {
       const prog = program("kettle");
       const d = await door({ name: "kettle", cmd: prog.cmd });
       try {
@@ -502,8 +504,7 @@ describe.skipIf(!outliner)("a link pressed in a terminal tile opens where the ti
         if (typing) await typingIn(d, () => true);
         else await d.desk.dispatch.act({ action: "tile.focus", tile: "tree" }, USER);
         (d.app as any).paint();
-        const gone = "t-00000000-0000-4000-8000-000000000000";
-        const r = await press(d.control.path, note.id, { EP0CH_TILE: "", EP0CH_TILE_ID: gone });
+        const r = await press(d.control.path, note.id, vars);
         expect(r.code).toBe(0);
         expect(r.stderr).toContain(`door-open: no tile ${gone} in the door`);
         expect(r.answer).toMatchObject({ name: "reader", id: note.id, tileNotFound: gone });
@@ -520,7 +521,11 @@ describe.skipIf(!outliner)("a link pressed in a terminal tile opens where the ti
         await until(() => { try { prog.seen(); return true; } catch { return false; } }, "the program saw its variables");
         await typingIn(d);
         await expect(d.app.act({ action: "tile.open", args: { kind: "reader", to: "kettle" }, as: AS })).rejects.toThrow(/the person is typing in kettle; an agent doesn't resize it/);
+        // `pressed` is an open's alone (the click on a link): said of any other action it lifts nothing.
+        await expect(d.app.act({ action: "tile.open", args: { kind: "reader", to: "kettle" }, as: AS }, { pressed: true })).rejects.toThrow(/the person is typing in kettle; an agent doesn't resize it/);
+        await expect(d.app.act({ action: "tile.float", tile: "kettle", as: AS }, { pressed: true })).rejects.toThrow(/the person is typing in kettle/);
         expect(names(d.desk)).toEqual(["kettle"]);
+        expect(d.desk.rawKeys()).toBe(true);
       } finally { d.close(); }
     });
   });

@@ -61,13 +61,14 @@ class Invites {
   }
 
   /**
-   * An action asked for over the control socket on the person's own press (`pressed`, PIE-1824): a press in a program's
+   * An `open` asked for over the control socket on the person's own press (`pressed`, PIE-1824): a press in a program's
    * tile is one only the program sees (Claude Code takes its terminal's mouse, and a link clicked there reaches the door
-   * as the program's `open`). That one action runs on their press, as a pressed script's steps do, still attributed to
-   * the program ("an agent (…) on your press"); `spend` ends it with the action. Not pressed: the actor as it is.
+   * as the program's `open`). That one open runs on their press, as a pressed script's steps do, still attributed to
+   * the program ("an agent (…) on your press"); `spend` ends it with the action. A click on a link opens a note and
+   * nothing else, so `pressed` said of any other action lifts nothing: a tile.float or a resize is still an agent's.
    */
-  forPress(actor: Actor, pressed: boolean): { actor: Actor; spend(): void } {
-    if (!pressed || actor.kind !== "agent") return { actor, spend() {} };
+  forPress(actor: Actor, action: string, pressed: boolean): { actor: Actor; spend(): void } {
+    if (!pressed || action !== "open" || actor.kind !== "agent") return { actor, spend() {} };
     const invitation = this.mint("you");
     return { actor: { ...actor, invitation }, spend: () => this.spend(invitation) };
   }
