@@ -847,10 +847,10 @@
     {
       "id": "cli.claudemod", "name": "Claude mod", "group": "clients", "chapter": "agents", "ladder": "provisional", "dependsOn": ["cli.cli", "door.control"],
       "does": "Outliner tools inside Claude Code; `show` opens a note in the door from Claude's own tile, where that tile's opens land.",
-      "built": "register.ts registers the tools; door-open --from $EP0CH_TILE.",
+      "built": "register.ts registers the tools; door-open --from $EP0CH_TILE (where.ts's doorOpenArgs), with --pressed for the person's own click.",
       "refs": [
-        { "r": "outliner", "p": "../claude-mod/hooks/register.ts", "l": 1889, "m": "['--from', from]" },
-        { "r": "outliner", "p": "src/door-control.ts", "l": 67, "m": "export async function openInDoor" }
+        { "r": "outliner", "p": "../claude-mod/hooks/where.ts", "l": 94, "m": "['--from', o.from]" },
+        { "r": "outliner", "p": "src/door-control.ts", "l": 71, "m": "export async function openInDoor" }
       ]
     },
 

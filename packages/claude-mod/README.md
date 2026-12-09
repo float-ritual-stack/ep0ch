@@ -78,7 +78,14 @@ A click, `show` and `door_open` share one open (`openNote` in
    its Herdr pane): the CLI's `door-open --from <tile>` sends the door an
    agent's `open` from Claude's own tile over `EP0CH_CONTROL`. The tile is
    its id (`EP0CH_TILE_ID`: `t-<uuid>`, a drawer agent tab's too), which names
-   one tile; `EP0CH_TILE` when it has none. The
+   one tile; `EP0CH_TILE` when it has none. A press (a reference, a mention
+   or a tool row clicked) adds `--pressed` (`doorOpenArgs`, `hooks/where.ts`;
+   PIE-1824): the door opens it on the person's own press, so nothing that
+   holds an agent back while they type in Claude's terminal holds their click,
+   and their keys stay in Claude (with no tile to name and nobody typing in the
+   door, the reader takes them, as the person's own open does). The model's own `door_open` and `show` leave
+   it out. With no reader on the screen (Claude's tile the only one), the door
+   makes one beside it. The
    door puts it where that tile's opens land (its link: the daily layout links
    the claude tile to its middle detail) and says which reader that was. A door
    without that tile is asked again naming no tile (the CLI says which tile it couldn't find), and puts it where its own

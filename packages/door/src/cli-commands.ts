@@ -25,6 +25,7 @@ const ws: CliFlag = ["--ws <name>", "Use this outline"];
 const machine: CliFlag = ["--machine <ssh-name>", "Reach the outline on that machine (an ssh config name)"];
 const json: CliFlag = ["--json", "Print JSON"];
 const actor: CliFlag = ["--as <id>", "Record the action as this agent"];
+const pressed: CliFlag = ["--pressed", "The person pressed for it in the program's own tile (a link clicked in Claude): it opens on their press"];
 const target = [ws, machine];
 const sessionWs: CliFlag = ["--ws <name>", "Choose this outline's session on this machine"];
 const allSessions: CliFlag = ["--all", "Act on every session on this machine"];
@@ -234,7 +235,7 @@ export const CLI_COMMANDS: readonly CliCommand[] = [
   { name: "actions", group: "Agents", summary: "List the door's actions and arguments",
     synopsis: "actions", flags: [], examples: ["ep0ch actions", "ep0ch --ws garden actions"] },
   { name: "open", group: "Agents", summary: "Show a note or file in the running door",
-    synopsis: "open <id|ep0ch://outline@machine/b/id|file:/path> [diff=true]", flags: [actor, json],
+    synopsis: "open <id|ep0ch://outline@machine/b/id|file:/path> [diff=true]", flags: [actor, pressed, json],
     examples: ["ep0ch open file:./README.md", "ep0ch open file:./README.md diff=true"], reference: "actions" },
   { name: "snap", group: "Agents", summary: "Save a picture of the door", moreOnly: true,
     synopsis: "snap <png>", flags: [], examples: ["ep0ch snap garden.png", "ep0ch --ws garden snap garden.png"], reference: "actions" },

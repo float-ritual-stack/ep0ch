@@ -63,9 +63,22 @@ export function doorRequest(path: string, request: Record<string, unknown>, time
  * person which tile the program named (PIE-1257: the silent landing hid a name the door could not resolve). Any other refusal (the reader holds an
  * edit, the screen can't open notes) is the answer, so the note never lands in
  * whatever reader the person has focused instead.
+ *
+ * `pressed` (PIE-1824): the person's own press in the caller's tile, which only the caller saw (Claude Code takes
+ * its terminal's mouse). The door then runs the open on their press: what holds an agent back while they type
+ * doesn't hold it, and their keys stay where they are.
  */
-export async function openInDoor(path: string, blockId: string, options: { actor: string; from?: string }): Promise<{ reader?: string | null; id?: string; tileNotFound?: string }> {
-  const request = { cmd: "act", action: "open", args: { id: blockId }, as: options.actor };
+/**
+ * The door's answers for a `from=` it doesn't have (PIE-1257, PIE-1824): a name (`no tile <name>;`, `no tile <name> on …`),
+ * an id it no longer has (`no tile t-…: no tile has the id …`), and to a press, in the person's words
+ * (`no tile is called <name> on the …`). Each names this very tile; anything else is the door's answer.
+ */
+const lacksTile = (message: string, from: string): boolean =>
+  [`no tile ${from};`, `no tile ${from} `, `no tile ${from}:`, `no tile is called ${from} on `].some(start => message.startsWith(start));
+
+export async function openInDoor(path: string, blockId: string, options: { actor: string; from?: string; pressed?: boolean }): Promise<{ reader?: string | null; id?: string; tileNotFound?: string }> {
+  // `pressed`: the person pressed for it in the caller's own tile (a link clicked in Claude Code): the door runs it on their press.
+  const request = { cmd: "act", action: "open", args: { id: blockId }, as: options.actor, ...(options.pressed ? { pressed: true } : {}) };
   type Opened = { reader?: string | null; id?: string; tileNotFound?: string };
   if (options.from) {
     const from = options.from;
@@ -73,7 +86,8 @@ export async function openInDoor(path: string, blockId: string, options: { actor
       return (await doorRequest(path, { ...request, args: { id: blockId, from } })) as Opened;
     } catch (error) {
       const message = error instanceof Error ? error.message : "";
-      if (error instanceof DoorUnreachable || error instanceof DoorSilent || !(message.startsWith(`no tile ${from};`) || message.startsWith(`no tile ${from} `))) throw error;
+      // A door that never answered may still open it: only its own "I have no such tile" is asked again.
+      if (error instanceof DoorUnreachable || error instanceof DoorSilent || !lacksTile(message, from)) throw error;
     }
   }
   const landed = (await doorRequest(path, request)) as Opened;

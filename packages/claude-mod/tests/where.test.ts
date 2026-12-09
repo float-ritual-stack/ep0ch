@@ -1,7 +1,7 @@
 import type { On, ProcessRunInit, ProcessRunResult } from 'claude-code'
 import { describe, expect, mock, test, tier } from 'claude-code/testing'
 
-import { doorTileOf, envSummaryOf, whereSummaryOf } from '../hooks/where'
+import { doorOpenArgs, doorTileOf, envSummaryOf, whereSummaryOf } from '../hooks/where'
 
 tier('user')
 
@@ -128,5 +128,12 @@ describe('where helpers', () => {
     expect(doorTileOf({ EP0CH_TILE: '', EP0CH_TILE_ID: id })).toBe(id)
     expect(doorTileOf({ EP0CH_TILE: ' ', EP0CH_TILE_ID: ' ' })).toBeNull()
     expect(doorTileOf({})).toBeNull()
+  })
+
+  test("door-open's arguments: the person's press is marked, the model's own open is not (PIE-1824)", () => {
+    const base = { target: 'b1', control: '/state/control.sock', actor: 'claude-code@garden-host' }
+    expect(doorOpenArgs({ ...base, from: 'claude' })).toEqual(['door-open', 'b1', '--control', '/state/control.sock', '--actor', 'claude-code@garden-host', '--from', 'claude'])
+    expect(doorOpenArgs({ ...base, from: 'claude', pressed: true })).toEqual(['door-open', 'b1', '--control', '/state/control.sock', '--actor', 'claude-code@garden-host', '--from', 'claude', '--pressed'])
+    expect(doorOpenArgs({ ...base, from: null, pressed: true })).toEqual(['door-open', 'b1', '--control', '/state/control.sock', '--actor', 'claude-code@garden-host', '--pressed'])
   })
 })

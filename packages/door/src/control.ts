@@ -122,7 +122,8 @@ async function handle(req: any, d: ControlDeps): Promise<unknown> {
 
     const args = req.args && typeof req.args === "object" && !Array.isArray(req.args) ? req.args : {};
     if (req.address && req.action === "open") args.id = formatEp0chBlockUri({ ...req.address, blockId: args.id });
-    return d.app.act({ action: req.action, tile: typeof req.tile === "string" ? req.tile : undefined, args, as: typeof req.as === "string" ? req.as : undefined });
+    // `pressed`: the person pressed for it in the program's own tile (`ep0ch open … --pressed`, the Claude mod's link press): App.act runs an `open` on their press, and nothing else.
+    return d.app.act({ action: req.action, tile: typeof req.tile === "string" ? req.tile : undefined, args, as: typeof req.as === "string" ? req.as : undefined }, { pressed: req.pressed === true });
   }
   throw new Error(`unknown command ${req.cmd}; try peek, snap, actions or act`);
 }
@@ -280,8 +281,10 @@ export function peekOutput(result: { screen: Record<string, any>; text: string[]
 
 /** Client side: send one command to a running door and print the reply. */
 export async function controlClient(args: string[], answered?: { ran?: true }): Promise<number> {
-  let commandArgs = args.filter(a => a !== "--json");
+  let commandArgs = args.filter(a => a !== "--json" && a !== "--pressed");
   const wantsJson = args.includes("--json");
+  // `--pressed` (open): the person pressed for this in the program's own tile; the door opens it on their press (App.act; an `open`'s alone).
+  const pressed = args.includes("--pressed");
   const [cmd] = commandArgs;
   let arg = commandArgs[1];
   // `open ref=PIE-123` (or id=, reference=, block=, blockId=, uri=, note=) is `open PIE-123`: the ref by the name a model
@@ -334,7 +337,7 @@ export async function controlClient(args: string[], answered?: { ran?: true }): 
         ...(peeked.full && (peeked.json || peeked.xray || peeked.section) ? { full: true } : {}) } : {}) };
   } catch (e) { console.error((e as Error).message); return 1; }
   // An agent names itself once per shell: EP0CH_AGENT=claude-7 (or --as on each act and open), or its folder's .ep0ch does.
-  if (req.cmd === "act") { const as = actAs(req.as, process.env, process.cwd()); if (as) req.as = as; }
+  if (req.cmd === "act") { const as = actAs(req.as, process.env, process.cwd()); if (as) req.as = as; if (pressed) req.pressed = true; }
   const path = controlSocket();
   const target = controlTarget(path);
   const r = await ask(target, req);

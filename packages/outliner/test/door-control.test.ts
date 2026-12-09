@@ -120,6 +120,11 @@ describe("showing a block in ep0ch-door", () => {
     expect(await new Response(ok.stdout).text()).toBe(`{"reader":"5","id":"${BLOCK}"}\n`);
     expect(await ok.exited).toBe(0);
     expect(door.requests[0]).toMatchObject({ as: "claude-code", args: { id: BLOCK, from: "claude" } });
+    expect(door.requests[0]).not.toHaveProperty("pressed");
+    // --pressed: the person's own press in the caller's tile travels on the request, for the door to run it on (PIE-1824).
+    const pressed = Bun.spawn([process.execPath, "src/cli.ts", "door-open", BLOCK, "--actor", "claude-code", "--from", "claude", "--pressed"], { env: { ...process.env, EP0CH_CONTROL: door.path }, stdout: "pipe", stderr: "pipe" });
+    expect(await pressed.exited).toBe(0);
+    expect(door.requests[1]).toMatchObject({ as: "claude-code", pressed: true, args: { id: BLOCK, from: "claude" } });
 
     const gone = run(join(door.dir, "gone.sock"));
     expect(await new Response(gone.stderr).text()).toContain("error: no door at");
@@ -132,6 +137,26 @@ describe("showing a block in ep0ch-door", () => {
     expect(JSON.parse(await new Response(run.stdout).text())).toEqual({ reader: "side", id: BLOCK, tileNotFound: "shell" });
     expect(await new Response(run.stderr).text()).toContain("no tile shell in the door; opened by the screen's open rule");
     expect(await run.exited).toBe(0);
+  });
+
+  test("a tile id the door no longer has is asked again naming none too (the door's \"no tile <id>: no tile has the id …\", PIE-1824)", async () => {
+    const gone = "t-00000000-0000-4000-8000-000000000000";
+    door = await fakeDoor(request => (request.args.from ? { ok: false, error: `no tile ${gone}: no tile has the id ${gone}; tile.list shows the ids` } : { ok: true, result: { reader: "side", id: BLOCK } }));
+    expect(await openInDoor(door.path, BLOCK, { actor: "claude-code", from: gone, pressed: true })).toEqual({ reader: "side", id: BLOCK, tileNotFound: gone });
+    expect(door.requests.map(r => [r.args.from, r.pressed])).toEqual([[gone, true], [undefined, true]]);
+  });
+
+  test("a pressed open naming a tile name the door lacks is asked again too: the door answers a press in the person's words (\"no tile is called <name> on the …\")", async () => {
+    door = await fakeDoor(request => (request.args.from ? { ok: false, error: "no tile is called claude-gone on the desk; its tiles: tree, reader" } : { ok: true, result: { reader: "side", id: BLOCK } }));
+    expect(await openInDoor(door.path, BLOCK, { actor: "claude-code", from: "claude-gone", pressed: true })).toEqual({ reader: "side", id: BLOCK, tileNotFound: "claude-gone" });
+    expect(door.requests.map(r => [r.args.from, r.pressed])).toEqual([["claude-gone", true], [undefined, true]]);
+    // Another tile's name in a refusal, or any other refusal, is the answer: never asked again.
+    door.requests.length = 0;
+    const other = await fakeDoor(() => ({ ok: false, error: "no tile is called claude-gone-too on the desk; its tiles: tree" }));
+    try {
+      await expect(openInDoor(other.path, BLOCK, { actor: "claude-code", from: "claude-gone", pressed: true })).rejects.toThrow("no tile is called claude-gone-too");
+      expect(other.requests).toHaveLength(1);
+    } finally { await other.close(); }
   });
 
   test("the CLI's door-open follows the tile's outline session when its own socket went stale; a --control naming another is taken as given (PIE-604)", async () => {

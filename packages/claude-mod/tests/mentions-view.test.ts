@@ -295,7 +295,7 @@ describe('Recent mentions in Claude Code', () => {
       await (await band($)).press({ key: 'mention-1' })
       await session.clock.settle()
       const opened = session.runs.find(run => run.argv.includes('door-open'))!
-      expect(opened.argv.slice(-8)).toEqual(['door-open', BLOCK, '--control', IN_DOOR.EP0CH_CONTROL, '--actor', 'claude-code', '--from', 'claude'])
+      expect(opened.argv.slice(-9)).toEqual(['door-open', BLOCK, '--control', IN_DOOR.EP0CH_CONTROL, '--actor', 'claude-code', '--from', 'claude', '--pressed'])
       expect(session.runs.some(run => run.argv.includes('link') || run.argv[3] === 'open')).toBe(false)
       expect(session.toasts).toEqual([])
     })
@@ -337,7 +337,7 @@ describe('Recent mentions in Claude Code', () => {
       await shown.press({ key: 'mention-1' })
       await session.clock.settle()
       expect(session.runs.some(run => run.argv.includes('link'))).toBe(false)
-      expect(session.toasts).toEqual(['Could not open ' + BLOCK + ' in the Outliner: Multiple live Tree clients are registered in tab w:t1'])
+      expect(session.toasts).toEqual(['Not opened: Multiple live Tree clients are registered in tab w:t1 · ' + BLOCK])
     })
 
     test('neither (the desktop app, a terminal outside Herdr): the heading says it opens here, and a press opens the detail pane, seated by the press', async ($, on) => {

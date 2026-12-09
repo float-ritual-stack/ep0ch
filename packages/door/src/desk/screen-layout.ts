@@ -436,7 +436,7 @@ function attempt<I>(s: LayoutState<I>, op: Op<I>, ctx: Ctx<I>): Draft<I> | strin
     if (ctx.protectTyping && ctx.person.typingIn !== null && d.focus !== ctx.person.focus) refuse(heldBack("the person is typing", "move their keys out of that tile"));
     const after = before && rects({ ...d, zoom: null }, ctx.area, holds).get(typing!);
     // (A cell either way is the rounding of other borders as the screen re-lays out, not a resize.)
-    if (before && (!after || Math.abs(after.cols - before.cols) > 1 || Math.abs(after.rows - before.rows) > 1)) {
+    if (before && !(d.answer.placement as NotePlacement<I> | undefined)?.makesRoom && (!after || Math.abs(after.cols - before.cols) > 1 || Math.abs(after.rows - before.rows) > 1)) {   // but for the reader an open had to make, no reader being here (makesRoom, PIE-1824): never refused
       refuse(typingIn(String(s.names.get(typing!)), "resize it", op.op === "open" ? `an open goes beside another tile (to=), or ${MARK_THEM}` : MARK_THEM));
     }
   } catch (e) {
@@ -534,7 +534,7 @@ export type NotePlacement<I = number> = {
   /** A new reader opened beside this tile (it's pinned, or its opens go beside it): the next open aimed there reuses it. */
   besideOf?: I;
   /** The open would have kept the old note as a spine, but there's no room for one: it replaces (the note is a step back). */
-  noSpine?: true;
+  noSpine?: true; /** No reader here took it, so a new one is the only place it can land (PIE-1641): it takes its room from the screen, the tile the person types in too, an agent's as the person's own (PIE-1824: an open is never refused for want of a reader). */ makesRoom?: true;
 };
 
 /** The drawer's hand-off to the screen shown (`Ctx.screen`), or its refusal when that screen has no tiles. */
@@ -575,7 +575,7 @@ export function placement<I>(s: Pick<LayoutState<I>, "tree" | "policy" | "wires"
       if (path !== undefined) { route = { across: path, rule: "tile" }; inward = true; }
     }
   }
-  const keys = ctx.keys ?? ctx.standing;
+  const keys = (ctx.keys ?? ctx.standing) && !(request.act && ctx.actor.kind === "agent");   // a program's open from its own tile (`open from=`) never takes the person's keys, on their press either (PIE-1257, PIE-1824: a link pressed in Claude opens beside it, and they keep typing where they are)
   // The welcome's fresh open from its tiles is its own action; the drawer's lists hand what nothing routes (fresh: its plain open) to the screen.
   const fromTile = to === undefined && !request.act && !request.default && !request.container && !request.at && !request.newNote && !request.history && verb !== "hover";
   if (fromTile && fresh && ctx.freshAction) return { destination: { kind: "action", action: ctx.freshAction }, reveal: false, route, giveNewKeys: false };
@@ -681,7 +681,7 @@ export function placement<I>(s: Pick<LayoutState<I>, "tree" | "policy" | "wires"
     const target = route && "to" in route ? route.to : ctx.tile(from).notes ? from : readers.find(id => !ctx.tile(id).pinned) ?? readers[0];
     if (target === undefined) {
       if (ctx.outward) result.destination = { kind: "across", target: ctx.outward, rule: "tile", source: true };   // else the drawer's hand-off, else no reader here (PIE-1641): a new one at the screen's right edge (all of it when empty); a locked screen refuses there, saying how to unlock it
-      else if (ctx.screen !== undefined) result.destination = handOut(ctx.screen); else if (verb !== "hover" && !request.history) Object.assign(result, { destination: { kind: "new", at: { kind: "edge", dir: "right" } }, why: "no reader here: a new one opened for it" });
+      else if (ctx.screen !== undefined) result.destination = handOut(ctx.screen); else if (verb !== "hover" && !request.history) Object.assign(result, { destination: { kind: "new", at: { kind: "edge", dir: "right" } }, why: "no reader here: a new one opened for it", makesRoom: true });
       return result;
     }
     const facts = ctx.tile(target);
