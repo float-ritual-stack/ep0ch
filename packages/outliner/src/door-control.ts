@@ -78,7 +78,7 @@ export async function openInDoor(path: string, blockId: string, options: { actor
       return (await doorRequest(path, { ...request, args: { id: blockId, from } })) as Opened;
     } catch (error) {
       const message = error instanceof Error ? error.message : "";
-      if (error instanceof DoorUnreachable || error instanceof DoorSilent || !(message.startsWith(`no tile ${from};`) || message.startsWith(`no tile ${from} `))) throw error;
+      if (error instanceof DoorUnreachable || error instanceof DoorSilent || !(message.startsWith(`no tile ${from};`) || message.startsWith(`no tile ${from} `) || message.startsWith(`no tile ${from}:`))) throw error;   // `:` an id the door no longer has ("no tile t-…: no tile has the id …", PIE-1824)
     }
   }
   const landed = (await doorRequest(path, request)) as Opened;

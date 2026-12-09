@@ -9,9 +9,9 @@ import { startControl } from "../src/control";
 import { Mirror } from "../src/mirror";
 import { Desk } from "../src/desk/desk";
 import { useShowcaseScreen } from "./showcase/harness";
-import { SocketBoard } from "../src/socket";
+import { SocketBoard, USER } from "../src/socket";
 import { answerMcp, boundOutlines } from "../src/mcp";
-import { Scratch, scratchDir } from "./scratch";
+import { Scratch, scratchDir, until } from "./scratch";
 
 const MAIN = join(import.meta.dir, "../src/main.ts");
 /** The outliner's CLI, which the mod runs (as the installed Outliner's `src/cli.ts`) for mentions. */
@@ -518,6 +518,34 @@ describe("the mod reads a real door's tile answers", () => {
       const actions = await run(["ep0ch", "actions"], { env });
       expect(actions.exitCode).toBe(0);
       expect(actions.stdout).toContain("answer: tile: string|null (the destination tile's stable id");
+    } finally { ctl.close(); h.app.pop(); desk.dispose(); }
+  });
+
+  // PIE-1824: the argv the mod runs for a pressed file row (`openFileTarget`, pinned in the mod's file-touches test), on a
+  // screen whose only tile is the terminal the person types in. The CLI takes `--pressed`, a reader is made for the
+  // file, and their keys stay in the program.
+  test("a file row pressed in the only tile, the terminal they type in: `ep0ch open file: … --pressed --json` makes the reader and the keys stay", async () => {
+    const desk = new Desk({ name: "potting", title: "Potting", layout: { root: { t: "leaf", kind: "reader", name: "letters" } } });
+    h.app.push(desk);
+    const ctl = await startControl({ app: h.app, mirror: new Mirror(200, 60), info: () => ({ cols: 200, rows: 60, cellW: 9, cellH: 16, kitty: false }) }, join(h.scratch.root, "contract-press.sock"));
+    try {
+      const env = { ...h.scratch.env, EP0CH_CONTROL: ctl.path };
+      const file = join(h.scratch.root, "seed-list.md");
+      writeFileSync(file, "# Seed list\n\nBroad beans, then the early peas.\n");
+      await desk.dispatch.act({ action: "tile.open", args: { kind: "pty", cmd: "cat", name: "kettle" }, tile: "letters" }, USER);
+      await desk.dispatch.act({ action: "tile.close", tile: "letters" }, USER);
+      (h.app as any).paint();
+      await until(() => (desk.pane("kettle") as any)?.running === true, "the terminal runs");
+      await desk.dispatch.act({ action: "tile.enter", tile: "kettle" }, USER);
+      (h.app as any).paint();
+      expect(desk.layoutGet().tiles.map((t: any) => t.kind)).toEqual(["pty"]);
+      expect(desk.rawKeys()).toBe(true);
+      const opened = await run(["ep0ch", "open", `file:${file}`, "--as", "claude-code@garden-host", "--pressed", "--json"], { env });
+      expect({ code: opened.exitCode, error: opened.stderr }).toEqual({ code: 0, error: "" });
+      expect(JSON.parse(opened.stdout).opened).not.toBe(false);
+      expect(desk.layoutGet().tiles.map((t: any) => t.kind)).toEqual(["pty", "reader"]);
+      expect(desk.layoutGet().focus).toBe("kettle");
+      expect(desk.rawKeys()).toBe(true);
     } finally { ctl.close(); h.app.pop(); desk.dispose(); }
   });
 });

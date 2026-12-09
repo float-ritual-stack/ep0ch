@@ -82,7 +82,8 @@ A click, `show` and `door_open` share one open (`openNote` in
    or a tool row clicked) adds `--pressed` (`doorOpenArgs`, `hooks/where.ts`;
    PIE-1824): the door opens it on the person's own press, so nothing that
    holds an agent back while they type in Claude's terminal holds their click,
-   and their keys stay in Claude. The model's own `door_open` and `show` leave
+   and their keys stay in Claude (with no tile to name and nobody typing in the
+   door, the reader takes them, as the person's own open does). The model's own `door_open` and `show` leave
    it out. With no reader on the screen (Claude's tile the only one), the door
    makes one beside it. The
    door puts it where that tile's opens land (its link: the daily layout links

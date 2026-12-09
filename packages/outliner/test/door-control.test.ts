@@ -139,6 +139,13 @@ describe("showing a block in ep0ch-door", () => {
     expect(await run.exited).toBe(0);
   });
 
+  test("a tile id the door no longer has is asked again naming none too (the door's \"no tile <id>: no tile has the id …\", PIE-1824)", async () => {
+    const gone = "t-00000000-0000-4000-8000-000000000000";
+    door = await fakeDoor(request => (request.args.from ? { ok: false, error: `no tile ${gone}: no tile has the id ${gone}; tile.list shows the ids` } : { ok: true, result: { reader: "side", id: BLOCK } }));
+    expect(await openInDoor(door.path, BLOCK, { actor: "claude-code", from: gone, pressed: true })).toEqual({ reader: "side", id: BLOCK, tileNotFound: gone });
+    expect(door.requests.map(r => [r.args.from, r.pressed])).toEqual([[gone, true], [undefined, true]]);
+  });
+
   test("the CLI's door-open follows the tile's outline session when its own socket went stale; a --control naming another is taken as given (PIE-604)", async () => {
     // The fake door serves `door.sock` in its folder: the outline's session folder (EP0CH_PLACE).
     door = await fakeDoor(() => ({ ok: true, result: { reader: "5", id: BLOCK } }));
