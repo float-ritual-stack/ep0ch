@@ -109,11 +109,15 @@ function removeAll(dir: string, paths: string[]) {
   for (const p of paths) rmSync(join(dir, p), { recursive: true, force: true });
 }
 
+/** The tree every snapshot is cut from: the last commit before the ablation's own deletions (RESULTS.md), so a rerun
+ *  measures the same condition A. */
+export const SNAPSHOT_REV = "e2db3d37d0846d904f47ccf9b6689cc92ba0299a";
+
 export function prepare(taskId: string, cond: "A" | "B" | "C", dir: string) {
   const task = TASKS[taskId]!;
   if (existsSync(dir)) throw new Error(`${dir} exists`);
   mkdirSync(dir, { recursive: true });
-  const tar = Bun.spawnSync(["git", "archive", "HEAD"], { cwd: REPO, stdout: "pipe" });
+  const tar = Bun.spawnSync(["git", "archive", SNAPSHOT_REV], { cwd: REPO, stdout: "pipe" });
   Bun.spawnSync(["tar", "-x", "-f", "-"], { cwd: dir, stdin: new Blob([tar.stdout]) });
   // The eval itself (its probes, tickets and the fixes' SHAs) is never in a snapshot.
   rmSync(join(dir, "scripts/agent-text"), { recursive: true, force: true });
@@ -128,7 +132,7 @@ export function prepare(taskId: string, cond: "A" | "B" | "C", dir: string) {
   }
   removeAll(dir, task.leaks.filter(l => l.startsWith("changelog/")));
   // The condition: only text differs.
-  const files = must(["git", "ls-files"], REPO).split("\n").filter(Boolean);
+  const files = must(["git", "ls-tree", "-r", "--name-only", SNAPSHOT_REV], REPO).split("\n").filter(Boolean);
   if (cond !== "A") removeAll(dir, skillPaths(files));
   if (cond === "C") {
     removeAll(dir, docPaths(files));

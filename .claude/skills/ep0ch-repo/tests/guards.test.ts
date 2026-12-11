@@ -240,6 +240,14 @@ describe('a shell string is refused, a mention of one is not (AGENTS.md: never w
     expect(shellStringRefusal("sh -lc 'echo hi'")).toContain('sh -c is refused')
     expect(shellStringRefusal("timeout 60 bash -c 'bun test'")).toContain('bash -c is refused')
     expect(shellStringRefusal("scripts/agent-env loki -- /bin/bash -c 'rm -r x'")).toContain('bash -c is refused')
+
+  })
+  test('options before -c do not hide it', () => {
+    expect(shellStringRefusal("bash --noprofile -c 'echo hi'")).toContain('bash -c is refused')
+    expect(shellStringRefusal("bash -eu -c 'echo hi'")).toContain('bash -c is refused')
+    expect(shellStringRefusal("bash -o pipefail -c 'echo hi'")).toContain('bash -c is refused')
+    expect(shellStringRefusal("bash --rcfile x.sh -c 'echo hi'")).toContain('bash -c is refused')
+    expect(shellStringRefusal("bash --norc -x scripts/nightly-main")).toBeNull()
   })
   test('a quoted mention, a script run by path and bash with a file are allowed', () => {
     expect(shellStringRefusal('git commit -m "never write bash -c here"')).toBeNull()

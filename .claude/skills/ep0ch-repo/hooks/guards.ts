@@ -117,7 +117,7 @@ const SHELLS = new Set(['sh', 'bash', 'zsh', 'dash'])
 export function shellStringRefusal(command: string): string | null {
   for (const words of simpleCommands(command, { unwrap: false })) {
     for (let i = 0; i < words.length - 1; i++) {
-      if (SHELLS.has(baseName(words[i]!)) && /^-[A-Za-z]*c[A-Za-z]*$/.test(words[i + 1]!)) {
+      if (SHELLS.has(baseName(words[i]!)) && takesString(words.slice(i + 1))) {
         return `${baseName(words[i]!)} -c is refused in this repository: Claude Code stops a shell string it can't check for a ` +
           'permission prompt that nothing can allow, and it waits in the person\'s session. Run each command as its own Bash call; ' +
           'start a background program with the Bash tool\'s run_in_background and stop it by its pid; clean up with `scripts/scratch-clean <dir>`.'
@@ -125,6 +125,19 @@ export function shellStringRefusal(command: string): string | null {
     }
   }
   return null
+}
+
+/** The shell's options, read up to its first operand: is one of them `-c` (alone or in a cluster such as `-euc`)? */
+function takesString(args: string[]): boolean {
+  for (let i = 0; i < args.length; i++) {
+    const a = args[i]!
+    if (a === '--' || !/^[-+]/.test(a)) return false
+    if (a === '--rcfile' || a === '--init-file') { i++; continue }
+    if (a.startsWith('--')) continue
+    if (/^[-+]o$/.test(a) || /^[-+]O$/.test(a)) { i++; continue }
+    if (/^-[A-Za-z]*c[A-Za-z]*$/.test(a)) return true
+  }
+  return false
 }
 
 /** The test-time budget (PIE-1422): scripts/test-budget.json, which only Evan raises. */

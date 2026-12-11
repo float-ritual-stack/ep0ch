@@ -21,7 +21,15 @@ for (const [id, k] of Object.entries(key)) {
 }
 const valid = rows.filter(r => !r.leaked);
 const median = (xs: number[]) => { const s = [...xs].sort((a, b) => a - b); return s.length ? (s.length % 2 ? s[(s.length - 1) / 2]! : (s[s.length / 2 - 1]! + s[s.length / 2]!) / 2) : NaN; };
-const tasks = [...new Set(valid.map(r => r.task))].sort();
+// PREREG.md: 3 replicates per task and condition. A missing or leaked one means no verdict, never a deletion by absence.
+const REPS = Number(process.argv[3] ?? 3);
+const tasks = [...new Set(Object.values(key).map(k => k.task))].sort();
+const short = tasks.flatMap(t => ["A", "B", "C"].map(c => [t, c, valid.filter(r => r.task === t && r.cond === c).length] as const)).filter(([, , n]) => n < REPS);
+if (short.length) {
+  for (const [t, c, n] of short) console.error(`${t} ${c}: ${n} of ${REPS} valid runs`);
+  console.error("no verdict: rerun the missing replicates first (run-all.ts skips the ones already graded)");
+  process.exit(1);
+}
 const med: Record<string, Record<string, number>> = {}, jmed: Record<string, Record<string, number>> = {};
 for (const t of tasks) for (const c of ["A", "B", "C"]) {
   const these = valid.filter(r => r.task === t && r.cond === c);

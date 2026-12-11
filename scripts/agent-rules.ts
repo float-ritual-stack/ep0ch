@@ -143,9 +143,11 @@ export const RULES = { ownerPaths, docLinks, skillHeaders, agentSkills, migratio
 
 export function repoAt(root: string): Repo {
   const git = (...args: string[]) => Bun.spawnSync(["git", ...args], { cwd: root }).stdout.toString().split("\n").filter(Boolean);
-  const files = git("ls-files").filter(f => existsSync(join(root, f)) && statSync(join(root, f)).isFile());
+  // Untracked (not ignored) files count too: a new changelog entry, test or doc is checked before it is staged.
+  const untracked = git("ls-files", "--others", "--exclude-standard");
+  const files = [...git("ls-files"), ...untracked].filter(f => existsSync(join(root, f)) && statSync(join(root, f)).isFile());
   const base = git("merge-base", "HEAD", "origin/main")[0];
-  const changed = base ? git("diff", "--name-only", base) : undefined;
+  const changed = base ? [...git("diff", "--name-only", base), ...untracked] : undefined;
   return { root, files, changed, read: f => readFileSync(join(root, f), "utf8") };
 }
 
