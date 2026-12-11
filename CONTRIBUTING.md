@@ -1,9 +1,7 @@
 # Contributing
 
 [AGENTS.md](AGENTS.md) has the workflow rules. The door's [docs/UI-GRAMMAR.md](packages/door/docs/UI-GRAMMAR.md)
-has the words to use and the shared parts to build on; the outliner's
-[CONTRIBUTING.md](packages/outliner/CONTRIBUTING.md) has its source boundaries, correctness invariants and the
-Herdr live smoke test. Both packages are developed through live dogfooding: changes preserve canonical data,
+has the words to use and the shared parts to build on. Both packages are developed through live dogfooding: changes preserve canonical data,
 make incomplete results explicit, and are proved on the real surface (a door screen, Tree or Detail).
 
 ## Setup
@@ -61,7 +59,7 @@ Before a PR claims a change works:
    that kind to the list, a file a line with an optional `-t <regex>` for the tests whose names match; a listed file
    that starts a host or a process fails the run (`scripts/host-free-guard.ts`), so it belongs in step 2 instead.
 2. The focused tests pass: the files you touched and their neighbours. That and step 1 are the whole gate
-   ([AGENTS.md](AGENTS.md#machines-checkouts-and-processes)). The door's tests start their own scratch outline host from
+   ([AGENTS.md](AGENTS.md#real-outlines-machines-processes)). The door's tests start their own scratch outline host from
    `../outliner` (`test/scratch.ts`; `EP0CH_OUTLINER` overrides it). outline-core's tests are pure. The Claude mod's
    run under `claude plugin test` (`claude` on PATH).
    - **Focused runs on float-2** go through `scripts/agent-env <name> --test -- timeout 900 bun test <files>`: two at
@@ -116,7 +114,7 @@ Before a PR claims a change works:
      (the protocol version, a copied module, a flag the binary reads). A test that fails only when wording or the
      implementation changes, and passes when the behaviour breaks, costs more than it catches.
    - A workflow test with real input beats twenty tidy unit tests of the parts: write the comment, make the syntax
-     mistake, save, and check nothing was lost ([Capture is more reliable than interpretation](AGENTS.md#capture-is-more-reliable-than-interpretation)).
+     mistake, save, and check nothing was lost ([Capture is more reliable than interpretation](AGENTS.md#how-the-parts-fit)).
      A malformed reference refused a bug report on Oct 9 while every parser unit was green. Tests that only pin a
      parser helper's internals, or repeat a ranking case an interaction test already drives, are merged or go.
    - It doesn't boot a host to test a pure function. A file that needs a host starts one in `beforeAll` and shares
@@ -134,9 +132,7 @@ Before a PR claims a change works:
    - Drive it with keys, and with injected SGR mouse sequences (`ESC [ < b ; x ; y M` press, `… m` release) for
      clicks, drags and the wheel.
    - Check the result with `peek` or `snap` on your own control socket.
-   - For Tree, Detail, pane orchestration or the host, the outliner's
-     [live smoke test](packages/outliner/CONTRIBUTING.md#live-smoke-test) and
-     [user-workflow walkthrough](packages/outliner/CONTRIBUTING.md#user-workflow-walkthrough) are the equivalent.
+   - For Tree, Detail, pane orchestration or the host, the same walk in a Herdr pane you started is the equivalent.
 
 7. A change meant to make drawing, layout or images faster or lighter gives `bun run bench:resize` (packages/door,
    `scripts/bench-resize.ts`) before and after, from one quiet box, never float-2's numbers; `--check` holds the
@@ -147,7 +143,7 @@ The PR says what ran, the journey you drove, what was looked at, and what wasn't
 
 ## Review checklist
 
-The PR's one review ([AGENTS.md](AGENTS.md#fixtures-prs-and-merging)) goes through these sections in order; the
+The PR's one review ([AGENTS.md](AGENTS.md#prs)) goes through these sections in order; the
 author reads them once before opening it.
 
 ### 1. Architecture pass
@@ -161,15 +157,14 @@ author reads them once before opening it.
   [Before adding a feature](packages/door/docs/UI-GRAMMAR.md#before-adding-a-feature). For the outliner, it builds
   on the existing renderers, components and actions: PreviewRegions (`src/detail-preview-regions.ts`), the
   property inspector (`src/property-inspector.ts`), reference completion (`src/reference-completion.ts`),
-  saved-view reads (`src/saved-view-read.ts`, `views.read`) and the action list (`src/outliner-actions.ts`); see
-  its [Source boundaries](packages/outliner/CONTRIBUTING.md#source-boundaries). Shared pure code lives in
+  saved-view reads (`src/saved-view-read.ts`, `views.read`) and the action list (`src/outliner-actions.ts`). Shared pure code lives in
   outline-core and is imported, never copied.
 - **No parallel implementation:** does it add a second reader, body renderer, pane model, search, editor,
   completion, presence view, parser or action path next to an existing one? A parallel implementation needs a
   reason written in the PR.
 - **Properties are open:** does a filter, group, sort or picker work for any property name, through the query
   grammar and the service's facets? A list of property keys in client code is a finding
-  ([AGENTS.md](AGENTS.md#properties-are-open)).
+  ([AGENTS.md](AGENTS.md#how-the-parts-fit)).
 - **One grammar:** do keys, layout operations and terms match the glossary and the other screens? For layout,
   the words are block, tile, container and screen ([Layout](packages/door/docs/UI-GRAMMAR.md#layout-block-tile-container-screen)).
 - **Did you really?** Check the diff uses the shared parts the brief named. Name any place where it built its own
@@ -186,8 +181,8 @@ author reads them once before opening it.
 - **Versions:** wire and shared write-location changes bump `PROTOCOL`; parse/draw changes bump `GRAMMAR`
   ([Protocol and schema](#protocol-and-schema)).
 - **The map and the docs:** does a new or changed shared part need a row in the door's reuse map, with a
-  showcase section and seed content (`packages/door/src/showcase/`)? Is a new outliner shared part named in its
-  Source boundaries or `docs/ARCHITECTURE.md` so the next change finds it?
+  showcase section and seed content (`packages/door/src/showcase/`)? Is a new outliner shared part named where the next change finds it
+  (its module header, and the reuse map)?
 - **Ids, names, roles:** for each reference the change keeps (a tile, pane, note, outline, session), is it an id,
   a name or a role, and does it store only ids or roles ([ADR 0001](docs/adr/0001-ids-names-roles.md))?
 - **Demo it in the kitchen sink** ([the door's rules](.claude/rules/door.md#demo-it-in-the-kitchen-sink)).
@@ -284,7 +279,7 @@ Keeping this list honest, at each push-review round:
 
 ## Protocol and schema
 
-The policy is in [AGENTS.md](AGENTS.md#schema-and-protocol-one-version): one schema version, one protocol number.
+The policy is in [AGENTS.md](AGENTS.md#outlines-schema-protocol): one schema version, one protocol number.
 
 **Protocol and grammar.** outline-core's `protocol.ts` owns both numbers. `PROTOCOL` guards the wire and
 shared computations that place writes (draft.patch compare, anchors and patch-named ranges); its comment lists
@@ -328,7 +323,7 @@ timestamps.
 ## Branches, commits and pull requests
 
 Worktrees, one PR per experience, the one review and who merges are in
-[AGENTS.md](AGENTS.md#fixtures-prs-and-merging). Beyond those:
+[AGENTS.md](AGENTS.md#prs). Beyond those:
 
 - Don't commit runtime databases, sockets, logs, session exports, screenshots or unrelated local command files.
 - Prefer clean cutovers: migrate every caller, test and import, then remove obsolete code. Don't leave

@@ -4,7 +4,6 @@ model: sonnet
 description: Builds one ep0ch experience ("Evan opens X and can do Y", with every ticket it needs) end to end in its own worktree - code, tests, docs, kitchen-sink demo, a walk of the sentence in a real door - opens one PR and hands loki, the deployer, its number and sha. Use for implementation work in this repository; the brief names the sentence, the ticket(s) and anything the rules here don't cover.
 skills:
   - ep0ch-core
-  - diagnosing-bugs
 disallowedTools:
   - mcp__ep0ch__show
   - mcp__ep0ch__door_open
@@ -86,7 +85,7 @@ write the one-off migration script, and put the exact commands per machine in th
 
 ## A failing or flaky test
 
-Use the diagnosing-bugs skill (preloaded): a reproduction that goes red before any fix, one fix at a time, a test
+A reproduction that goes red before any fix, one fix at a time, a test
 that fails before the fix and passes after. Delays reproduce a race, never fix one. A red run is diagnosed, never
 rerun until it passes. A call that never reached the code is not a red run: a `gh` or `git push` that timed out, an
 `ssh laptop` while the VPN is down, a rate limit. Run those again. After three failed fixes for one

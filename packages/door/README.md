@@ -696,7 +696,6 @@ its commit, host PROTOCOL/GRAMMAR, sessions and their code, and what failed. `--
 too. Progress, outcomes and late client receipts are new records naming earlier ones, never edits to them.
 `[machine::record]` folds the bookkeeping; `ep0ch find --query "type=deploy machine=record" --json` finds it.
 Deploy records use the existing Deploys note and its install template; other record kinds land under Records.
-See [Records](../../docs/agents/records.md) for the other kinds, templates and builder wrapper.
 
 A live table to copy into a note:
 
@@ -744,7 +743,6 @@ connection without failing the deploy. Install prints the exit code,
 unfinished work and session outcomes, also appended under Records. On the laptop,
 `ep0ch link auto-install off` leaves an update prompt in the door;
 `ep0ch link auto-install on` resumes it without restarting the link.
-See [machine-link installation](../outliner/docs/machine-link.md#installing-over-the-link).
 
 ## Run
 
@@ -2683,7 +2681,7 @@ come back in the reply and the reader stays as the person left it.
 
 Bodies render with `src/doc.ts`:
 
-- **Images and video** (PIE-532; the whole reference, grammar to where it draws: [docs/IMAGE-LINES.md](docs/IMAGE-LINES.md)).
+- **Images and video** (PIE-532).
   A line that is only `img:: path`, `[img::path]` or `[video::path]` (after an optional list mark) becomes an image through Kitty. Its layout is written as properties beside it on the same line:
 
   ```
