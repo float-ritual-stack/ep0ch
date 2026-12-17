@@ -2853,7 +2853,7 @@ that are notes, not code. An inbox is a **view** (`[type::virtual-branch]` with 
 properties, `stars.state=unread`), a board is a **hub** with two or more views under it, a familiar filter is a saved
 query, and a "when an item lands, tag it" step is a [rule note](#rule-notes-the-no-code-tier). Their syntax is the
 `ep0ch-outline` skill's "Views, boards and hubs" (`packages/door/skills/ep0ch-outline/SKILL.md`). Query the
-properties your sync writes; never a list of keys in code ([properties are open](../../../../AGENTS.md#properties-are-open)).
+properties your sync writes; never a list of keys in code ([properties are open](../../../../AGENTS.md#how-the-parts-fit)).
 
 ## Not yet
 

@@ -96,7 +96,7 @@ what needs him or what changed; if nothing changed and nothing's wrong, one line
    build log to show the last five.
 6. **main's CI:** `gh run list --branch main --limit 3 --json conclusion,name,headSha` in `~/projects/ep0ch`. A failed
    run on main gets fixed (a ticket and an agent, or a small PR), never left red. It gets at most **one** rerun
-   (`gh run rerun <id> --failed`); a second red means the diagnosing-bugs method (root cause and a reproduction
+   (`gh run rerun <id> --failed`); a second red means diagnosis (root cause and a reproduction
    before any fix), not another rerun. That rule is for runs that ran the code. A call that never reached it (a `gh`
    or `ssh` that timed out, `ssh laptop` with the VPN down, a rate limit) is retried freely.
 
