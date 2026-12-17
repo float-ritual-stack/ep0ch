@@ -1,7 +1,19 @@
 // Code that can't import outline-core (the mod's hooks load only plugin-local modules; an extension is a folder `ext add`
 // copies) gets it bundled beside it. Bundle the shared grammar, never maintain a second parser. `--check`: fail on a stale one;
 // naming outputs (each package's check names its own) does only those.
+//
+// The bytes depend on the bundler as well as on outline-core (bun 1.4.4 names a shadowed `isAbsolute` where 1.4.2 wrote
+// `isAbsolute2`), so the bundles are built by the bun the repo pins (package.json's packageManager), whichever bun runs
+// this: another one hands the run to `bunx bun@<pin>` (PIE-1394: boxd and float-box disagreed on the same commit).
 process.chdir(new URL("..", import.meta.url).pathname);
+const pinned = (await Bun.file("package.json").json()).packageManager?.match(/^bun@(.+)$/)?.[1];
+if (!pinned) throw new Error("package.json has no packageManager bun@<version>; the bundles are built by the repo's bun");
+if (Bun.version !== pinned) {
+  const run = Bun.spawnSync(["bunx", `bun@${pinned}`, "scripts/link-grammar.ts", ...process.argv.slice(2)], { stdout: "inherit", stderr: "inherit" });
+  if (run.exitCode === 0) process.exit(0);
+  console.error(`link-grammar: ran under the repo's bun ${pinned} (bunx), since this shell has bun ${Bun.version}; its error is above`);
+  process.exit(run.exitCode ?? 1);
+}
 const BUNDLES = [
   { entry: "packages/claude-mod/scripts/link-grammar-entry.ts", output: "packages/claude-mod/hooks/link-grammar.js" },
   { entry: "packages/outliner/scripts/asks-grammar-entry.ts", output: "packages/outliner/extensions/asks/link-grammar.js" },

@@ -1,6 +1,7 @@
 {
   "name": "ep0ch",
   "private": true,
+  "packageManager": "bun@1.4.2",
   "type": "module",
   "workspaces": ["packages/*", "site"],
   "scripts": {

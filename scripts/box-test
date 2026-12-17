@@ -152,7 +152,7 @@ if [ $target = float-box ]; then
   for p in "${pkgs[@]}"; do [ "$p" = claude-mod ] && home_line=""; done
   # with-secrets groups: an empty folder of the run's, even when HOME stays (claude-mod), so no test host reads a real key.
   run="${home_line}mkdir -p $dir/secrets; export WITH_SECRETS_DIR=$dir/secrets; for v in \$(compgen -e | grep '^EP0CH_'); do unset \$v; done; export EP0CH_TEST_SLACK=2"
-  run+="; cd $dir/ep0ch && git checkout -q --detach $sha && nice -n 10 bun install --frozen-lockfile >/dev/null 2>&1 || { echo 'bun install failed'; exit 2; }; code=0"
+  run+="; cd $dir/ep0ch && git checkout -q --detach $sha && nice -n 10 bun install --frozen-lockfile >/dev/null 2>&1 || { echo 'bun install failed'; exit 2; }; code=0; echo \"bun \$(bun --version) (the repo pins \$(grep -o 'bun@[0-9.]*' package.json))\""
   for p in "${pkgs[@]}"; do
     # The host's fairness under bulk writes (PIE-1413): a timed run, after the suites, measured on its own.
     if [ "$p" = host-bench ]; then run+="; echo; echo '━━ host-bench: bun run bench:host --check'; (cd packages/outliner && EP0CH_BENCH_TMP=\$TMPDIR nice -n 10 bun run bench:host --check); c=\$?; [ \$code = 0 ] && code=\$c"; continue; fi
@@ -280,7 +280,7 @@ inbox "$box" "cd ep0ch && git fetch -q origin && git cat-file -e $sha^{commit}" 
 }
 
 # The run, detached in the box (one long silent exec drops), writing a log this side reads as it grows.
-run="set -o pipefail; cd ~/ep0ch && git checkout -q --detach $sha && bun install --frozen-lockfile >/dev/null 2>&1 || { echo 'bun install failed'; exit 2; }; code=0"
+run="set -o pipefail; cd ~/ep0ch && git checkout -q --detach $sha && bun install --frozen-lockfile >/dev/null 2>&1 || { echo 'bun install failed'; exit 2; }; code=0; echo \"bun \$(bun --version) (the repo pins \$(grep -o 'bun@[0-9.]*' package.json))\""
 for p in "${pkgs[@]}"; do
   if [ "$p" = host-bench ]; then run+="; echo; echo '━━ host-bench: bun run bench:host --check'; (cd packages/outliner && timeout 1800 bun run bench:host --check); c=\$?; [ \$code = 0 ] && code=\$c"; continue; fi
   par=""; [ "$p" = door ] && par=" --parallel=\$(nproc)"
