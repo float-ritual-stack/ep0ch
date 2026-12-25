@@ -88,7 +88,9 @@ jobs:
       - name: bun test (${{ matrix.name }})
         id: tests
         working-directory: packages/${{ matrix.pkg }}
-        # A private HOME, as box-test gives: no test reads a person's settings.
+        # A private HOME, as box-test gives: no test reads a person's settings. A parity scenario's 60 s are for its file
+        # alone; with others beside it box-test gives 180, and so does this (the showcase's X takes 47-60 s here).
+        env: { PARITY_BUDGET_MS: "180000" }
         run: |
           export HOME="$RUNNER_TEMP/home"; mkdir -p "$HOME"
           for v in $(compgen -e | grep '^EP0CH_'); do unset "$v"; done
