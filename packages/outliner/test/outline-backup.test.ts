@@ -136,18 +136,19 @@ test("the host answers other requests in under 100 ms while it copies a big outl
   const client = new OutlinerClient(layout.socket, 60_000);
   const silo = new OutlinerClient(layout.socket, 60_000, "silo");
   await silo.request({ action: "ping" });
-  const began = performance.now();
-  const backup = client.request<HostedOutlineBackup>({ action: "outlines.backup", name: "silo", out: join(root, "silo-copy.sqlite") }).then(b => ({ b, ms: performance.now() - began }));
-  // Asked while the copy runs: each answer in under 100 ms.
+  let copying = true;
+  const backup = client.request<HostedOutlineBackup>({ action: "outlines.backup", name: "silo", out: join(root, "silo-copy.sqlite") }).finally(() => { copying = false; });
+  // Asked one after another until the copy ends, however fast the disk: each answer in under 100 ms, some while it runs.
   const waits: number[] = [];
-  await Bun.sleep(20);
-  for (let i = 0; i < 5; i++) {
+  let during = 0;
+  while (copying) {
     const asked = performance.now();
     await silo.request({ action: "ping" });
     waits.push(performance.now() - asked);
+    if (copying) during++;
   }
-  const { b, ms } = await backup;
-  expect(ms).toBeGreaterThan(200);
+  const b = await backup;
+  expect(during).toBeGreaterThan(0);
   expect(Math.max(...waits)).toBeLessThan(100);
   expect(checkCopy(b.path)).toBe("ok");
   expect(inCopy(b.path).texts).toContain("Grain, the long winter");

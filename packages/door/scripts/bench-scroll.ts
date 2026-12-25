@@ -77,6 +77,8 @@ async function run(frames: number): Promise<Summary[]> {
       send({ kind: action === "k" ? "end" : "home" });
       const ms: number[] = []; bytes = 0;
       for (let i = 0; i < frames; i++) {
+        // PgDn runs out of the 2,600 rows before the frames do: at the last row it starts from the top again, untimed.
+        if (action === "PgDn" && tree.selectedRow >= tree.list().length - 1) send({ kind: "home" });
         const before = tree.selectedRow, painted = paints, start = performance.now();
         send(input);
         ms.push(performance.now() - start);

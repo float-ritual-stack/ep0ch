@@ -222,19 +222,20 @@ test("a render line is drawn again when its script's code changes, and when a qu
 
 test("stop refuses a run's next call, and a script run on its own note has that note as this", async () => {
   const { store, client, create, extensionOf, run } = await setup();
-  const looper = create("Reader loop [script::reader-loop] [results::keep]\n```js\nwhile (true) { await read(self.id); await wait(10); }\n```");
+  create("Reader loop [script::reader-loop] [results::keep]\n```js\nwhile (true) { await read(self.id); await wait(10); }\n```");
   const extension = await extensionOf("reader-loop");
   const started = await client.request<{ written: string[]; undo: string }>({ action: "extensions.act", extension: extension.id, extensionAction: "run" });
   await Bun.sleep(100);
   await client.request({ action: "scripts.stop", run: started.undo });
   await until("the stopped run", () => store.get(started.written[0]!)!.text.split("\n")[0]!.includes("failed"));
+  // The read already asked for as the stop came may still be written down; none after it.
+  await Bun.sleep(150);
   const steps = (store.get(started.written[0]!)!.text.match(/outline_read/g) ?? []).length;
   await Bun.sleep(150);
   expect((store.get(started.written[0]!)!.text.match(/outline_read/g) ?? []).length).toBe(steps);
   create("Own [script::own]\n```js\nreturn this.title;\n```");
   const own = await run("own", { blockId: store.queryBlocks({ where: "script=own" }).blocks[0]!.id });
   expect(own.text.split("\n").pop()).toBe("Own");
-  expect(looper.id).toBeTruthy();
 });
 
 test("keep on a render line writes its output as a note and starts no run", async () => {

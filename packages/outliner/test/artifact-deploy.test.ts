@@ -28,7 +28,7 @@ async function fixture(app = false, options: { kit?: boolean; before?: (store: O
     process.env[`EP0CH_${name.toUpperCase().replaceAll("-", "_")}`] = file;
   };
   wrapper("git", `case "$1" in
-clone) if [ -e "$ARTIFACT_FIXTURE/clone-failure" ]; then printf "fatal: could not read Username for 'https://github.com': terminal prompts disabled" >&2; exit 128; fi; mkdir -p "$3/.git"; printf '<h1>Moth garden</h1>' > "$3/index.html"; ${app ? `printf '{"scripts":{"build":"vite build"}}' > "$3/package.json";` : ""} ;;
+clone) while [ -e "$ARTIFACT_FIXTURE/clone-held" ]; do sleep 0.02; done; if [ -e "$ARTIFACT_FIXTURE/clone-failure" ]; then printf "fatal: could not read Username for 'https://github.com': terminal prompts disabled" >&2; exit 128; fi; mkdir -p "$3/.git"; printf '<h1>Moth garden</h1>' > "$3/index.html"; ${app ? `printf '{"scripts":{"build":"vite build"}}' > "$3/package.json";` : ""} ;;
 remote) printf 'https://github.com/ep0ch-artifacts/moth-garden\n';;
 fetch|reset) :;;
 rev-parse) cat "$ARTIFACT_FIXTURE/commit";;
@@ -458,10 +458,11 @@ test("a repo on a line of a note, as a URL, deploys on save and artifacts.show a
   for (const started = Date.now(); !store.get(run.id)!.text.includes("Checked again") && Date.now() - started < 5000;) await Bun.sleep(20);
   expect(runs()).toHaveLength(1);
   // A failing run says why and what fixes it, and while one runs the card says it's deploying.
-  writeFileSync(join(root, "commit"), "def456"); writeFileSync(join(root, "clone-failure"), "");
+  writeFileSync(join(root, "commit"), "def456"); writeFileSync(join(root, "clone-failure"), ""); writeFileSync(join(root, "clone-held"), "");
   const { rmSync: rm } = await import("node:fs"); rm(join(root, "clones"), { recursive: true, force: true });
   const failing = client.request({ action: "artifacts.deploy", repo: "ep0ch-artifacts/moth-garden" }).catch(() => {});
   expect((await client.request<Shown>({ action: "artifacts.show", name: repo })).deploy?.state).toBe("deploying");
+  rm(join(root, "clone-held"));
   await failing;
   expect((await client.request<Shown>({ action: "artifacts.show", name: repo })).deploy).toMatchObject({ state: "failed", said: expect.stringContaining("gh auth setup-git"), command: "ep0ch artifact deploy ep0ch-artifacts/moth-garden" });
 });

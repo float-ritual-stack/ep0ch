@@ -5,6 +5,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DoorSilent, DoorUnreachable, doorRequest, openInDoor } from "../src/door-control";
 
+// By its whole path: these run from the repository's root too (an agent naming the file), not only from the package.
+const CLI = join(import.meta.dir, "../src/cli.ts");
+
 /**
  * A stand-in for ep0ch-door's control socket: answers each JSON line with
  * `answer(request)` and records the requests. No real door is involved.
@@ -111,7 +114,7 @@ describe("showing a block in ep0ch-door", () => {
 
   test("the CLI's door-open: the result on stdout, exit 3 when no door answers", async () => {
     door = await fakeDoor(() => ({ ok: true, result: { reader: "5", id: BLOCK } }));
-    const run = (control: string) => Bun.spawn([process.execPath, "src/cli.ts", "door-open", BLOCK, "--actor", "claude-code", "--from", "claude"], {
+    const run = (control: string) => Bun.spawn([process.execPath, CLI, "door-open", BLOCK, "--actor", "claude-code", "--from", "claude"], {
       env: { ...process.env, EP0CH_CONTROL: control },
       stdout: "pipe",
       stderr: "pipe",
@@ -122,7 +125,7 @@ describe("showing a block in ep0ch-door", () => {
     expect(door.requests[0]).toMatchObject({ as: "claude-code", args: { id: BLOCK, from: "claude" } });
     expect(door.requests[0]).not.toHaveProperty("pressed");
     // --pressed: the person's own press in the caller's tile travels on the request, for the door to run it on (PIE-1824).
-    const pressed = Bun.spawn([process.execPath, "src/cli.ts", "door-open", BLOCK, "--actor", "claude-code", "--from", "claude", "--pressed"], { env: { ...process.env, EP0CH_CONTROL: door.path }, stdout: "pipe", stderr: "pipe" });
+    const pressed = Bun.spawn([process.execPath, CLI, "door-open", BLOCK, "--actor", "claude-code", "--from", "claude", "--pressed"], { env: { ...process.env, EP0CH_CONTROL: door.path }, stdout: "pipe", stderr: "pipe" });
     expect(await pressed.exited).toBe(0);
     expect(door.requests[1]).toMatchObject({ as: "claude-code", pressed: true, args: { id: BLOCK, from: "claude" } });
 
@@ -133,7 +136,7 @@ describe("showing a block in ep0ch-door", () => {
 
   test("the CLI's door-open names the tile the door could not find, and still opens the note", async () => {
     door = await fakeDoor(request => (request.args.from ? { ok: false, error: "no tile shell; tiles: #1 tree, or focused" } : { ok: true, result: { reader: "side", id: BLOCK } }));
-    const run = Bun.spawn([process.execPath, "src/cli.ts", "door-open", BLOCK, "--actor", "claude-code", "--from", "shell"], { env: { ...process.env, EP0CH_CONTROL: door.path }, stdout: "pipe", stderr: "pipe" });
+    const run = Bun.spawn([process.execPath, CLI, "door-open", BLOCK, "--actor", "claude-code", "--from", "shell"], { env: { ...process.env, EP0CH_CONTROL: door.path }, stdout: "pipe", stderr: "pipe" });
     expect(JSON.parse(await new Response(run.stdout).text())).toEqual({ reader: "side", id: BLOCK, tileNotFound: "shell" });
     expect(await new Response(run.stderr).text()).toContain("no tile shell in the door; opened by the screen's open rule");
     expect(await run.exited).toBe(0);
@@ -162,7 +165,7 @@ describe("showing a block in ep0ch-door", () => {
   test("the CLI's door-open follows the tile's outline session when its own socket went stale; a --control naming another is taken as given (PIE-604)", async () => {
     // The fake door serves `door.sock` in its folder: the outline's session folder (EP0CH_PLACE).
     door = await fakeDoor(() => ({ ok: true, result: { reader: "5", id: BLOCK } }));
-    const run = (env: Record<string, string>, args: string[] = []) => Bun.spawn([process.execPath, "src/cli.ts", "door-open", BLOCK, "--actor", "claude-code", ...args], {
+    const run = (env: Record<string, string>, args: string[] = []) => Bun.spawn([process.execPath, CLI, "door-open", BLOCK, "--actor", "claude-code", ...args], {
       env: { ...process.env, ...env }, stdout: "pipe", stderr: "pipe",
     });
     const stale = join(door.dir, "door-4242.sock");
@@ -187,7 +190,7 @@ describe("showing a block in ep0ch-door", () => {
     try {
       const link = join(door.dir, "door-4242.sock");
       symlinkSync(other.path, link);
-      const child = Bun.spawn([process.execPath, "src/cli.ts", "door-open", BLOCK, "--actor", "claude-code"], {
+      const child = Bun.spawn([process.execPath, CLI, "door-open", BLOCK, "--actor", "claude-code"], {
         env: { ...process.env, EP0CH_CONTROL: link, EP0CH_PLACE: door.dir }, stdout: "pipe", stderr: "pipe",
       });
       expect(await new Response(child.stdout).text()).toContain('"reader":"ours"');

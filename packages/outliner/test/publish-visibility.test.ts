@@ -71,7 +71,7 @@ async function setup(busy: Busy = () => false) {
 
 test("a render script's output on a page says hidden here when the script read a note the page may not show", async () => {
   const { store, draw, tailnet, publicly } = await setup();
-  const quiet = store.create("Gate codes [code::4471]");
+  const quiet = store.create("Gate codes [code::zq-gate-4471]");
   const locked = store.create("Vault codes [publish::never] [code::zq-vault-code]");
   const page = store.create([
     "Shed report [publish::public:shed-report]",
@@ -82,10 +82,10 @@ test("a render script's output on a page says hidden here when the script read a
   await until("both lines drawn", () => store.extensionOutputs(page.id).filter(row => row.result).length === 2);
   // The tailnet page shows an untagged note, never a locked one; the public page shows neither.
   const inside = await tailnet("shed-report");
-  expect(inside).toContain("4471");
+  expect(inside).toContain("zq-gate-4471");
   expect(inside).not.toContain("zq-vault-code");
   const outside = await publicly("shed-report");
-  expect(outside).not.toContain("4471");
+  expect(outside).not.toContain("zq-gate-4471");
   expect(outside).not.toContain("zq-vault-code");
   expect(outside).toContain("hidden here");
 });
@@ -124,7 +124,7 @@ test("a render script reads only the children the page may show", async () => {
 
 test("a public page says why its own query embed shows nothing, as the tailnet page does; a private note's embed stays not shared (PIE-1723)", async () => {
   const { store, tailnet, publicly } = await setup();
-  const vault = store.create("Gate codes [type::vault]\nside gate 4471");
+  const vault = store.create("Gate codes [type::vault]\nside gate zq-gate-4471");
   store.create(`Comet hub [publish::public:comet-hub]\n!((query: comet=bright))\n\n!((query: type=plan AND))\n\n!((${vault.id}))`);
   for (const html of [await tailnet("comet-hub"), await publicly("comet-hub")]) {
     expect(html).toContain("missing note · no notes have comet");
@@ -132,7 +132,7 @@ test("a public page says why its own query embed shows nothing, as the tailnet p
   }
   // The tailnet page shows every note but a locked one; the public page only what is public.
   expect(await publicly("comet-hub")).toContain("not shared");
-  expect(await publicly("comet-hub")).not.toContain("4471");
+  expect(await publicly("comet-hub")).not.toContain("zq-gate-4471");
 });
 
 test("a private script's self never appears directly, embedded, or used on a public page", async () => {
