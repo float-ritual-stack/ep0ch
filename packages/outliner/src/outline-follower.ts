@@ -274,8 +274,8 @@ class FollowLoop {
   /** Whether the last write of the status file found the disk full: said once, until one lands. */
   private noRoom = false;
   /**
-   * The status file, for the other processes that read it. A full disk costs only the file: `status` here is what this
-   * process answers with, and the next change writes it again. Thrown, it was a fault of the host per pull (Dec 25).
+   * The status file, for the other processes that read it. A full disk costs only the file: a read in this process takes
+   * `status` itself, and the next change writes the file again. Thrown, it was a fault of the host per pull (Dec 25).
    */
   private saveStatus(): void {
     try { writeStatus(this.folder.dir, this.outline, this.status); this.noRoom = false; }
@@ -567,7 +567,8 @@ export class OutlineFollower<B> {
   async read(): Promise<MirrorRead<B> | MirrorUnreadable> {
     if (this.closed) return { error: "isn't served: this process is stopping" };
     const f = await this.folder();
-    const status = readStatus(this.dir, this.outline);
+    // The loop's own word when this process owns the folder: a full disk can leave the file behind it.
+    const status = f.loops.get(this.outline)?.loop.status ?? readStatus(this.dir, this.outline);
     if (!this.exists() || !status?.copiedAt) {
       const why = status?.stale?.why;
       if (this.exists() && why) {
