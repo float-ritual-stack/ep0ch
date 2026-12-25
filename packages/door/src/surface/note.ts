@@ -5573,7 +5573,7 @@ export class NoteSurface {
   layAgain(host: SurfaceHost) {
     const d = this.drawn, digest = this.digested;
     withFigureBoard(host.ctx.board, () => host.redraw(), () => {
-      if (d) this.renderReading(d.w, d.h, host, null); else if (this.digesting && digest) this.digest(digest.m, digest.w, host, digest.maxImageRows, digest.inset);
+      if (d) this.renderReading(d.w, d.h, host, null); else if (this.digesting && digest) this.digest(this.msg?.id === digest.m.id ? this.msg : digest.m, digest.w, host, digest.maxImageRows, digest.inset);
     });
   }
 

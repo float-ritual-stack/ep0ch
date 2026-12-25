@@ -461,9 +461,9 @@ test("a repo on a line of a note, as a URL, deploys on save and artifacts.show a
   writeFileSync(join(root, "commit"), "def456"); writeFileSync(join(root, "clone-failure"), ""); writeFileSync(join(root, "clone-held"), "");
   const { rmSync: rm } = await import("node:fs"); rm(join(root, "clones"), { recursive: true, force: true });
   const failing = client.request({ action: "artifacts.deploy", repo: "ep0ch-artifacts/moth-garden" }).catch(() => {});
-  expect((await client.request<Shown>({ action: "artifacts.show", name: repo })).deploy?.state).toBe("deploying");
-  rm(join(root, "clone-held"));
-  await failing;
+  // Let go whatever the answer is: a held clone would keep the server from closing.
+  try { expect((await client.request<Shown>({ action: "artifacts.show", name: repo })).deploy?.state).toBe("deploying"); }
+  finally { rm(join(root, "clone-held")); await failing; }
   expect((await client.request<Shown>({ action: "artifacts.show", name: repo })).deploy).toMatchObject({ state: "failed", said: expect.stringContaining("gh auth setup-git"), command: "ep0ch artifact deploy ep0ch-artifacts/moth-garden" });
 });
 

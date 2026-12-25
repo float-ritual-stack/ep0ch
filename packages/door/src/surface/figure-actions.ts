@@ -16,12 +16,14 @@ export const FIGURE_SIZE_KEYS: readonly ModeKey[] = keyTable("figure size", "a s
 
 /**
  * Figure `f` as note `m` has it: itself when it was drawn from `m`'s revision, else the same figure (its number, kind
- * and title) once `m` is laid out, as after an undo that no frame has drawn yet. Undefined when `m` no longer has it.
+ * and title, among as many figures) once `m` is laid out, as after an undo that no frame has drawn yet. Undefined when
+ * `m` no longer has it, or a figure came or went: another could have its number and an untitled one's title.
  */
 function figureIn(surface: On["surface"], f: FigureInfo, m: Msg, host: On["host"]): FigureInfo | undefined {
   if (f.revision === m.revision) return f;
+  const were = surface.figuresDrawn.length;
   surface.refresh(m); surface.layAgain(host); host.redraw();
-  return surface.figuresDrawn.find(x => x.n === f.n && x.kind === f.kind && x.title === f.title && x.note === f.note && x.revision === m.revision);
+  return surface.figuresDrawn.length !== were ? undefined : surface.figuresDrawn.find(x => x.n === f.n && x.kind === f.kind && x.title === f.title && x.note === f.note && x.revision === m.revision);
 }
 
 const nextDensity = (d: Density): Density => DENSITIES[(DENSITIES.indexOf(d) + 1) % DENSITIES.length]!;
