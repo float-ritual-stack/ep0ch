@@ -23,6 +23,7 @@ import { dirname, join, resolve } from "node:path";
 import { isMachineName, isOutlineName, outlineLayout, outlinesFolder } from "@ep0ch/outline-core/outline-location";
 import { MCP_ACCESS_LEVELS, type McpAccessLevel } from "@ep0ch/outline-core/protocol";
 import { applyRange, RangeRefused, type LogRange } from "./change-log";
+import { diskFull } from "./disk-full";
 
 type Env = Record<string, string | undefined>;
 
@@ -175,8 +176,10 @@ function writeStatus(dir: string, outline: string, s: FollowStatus): void {
   const file = statusFile(dir, outline);
   mkdirSync(dirname(file), { recursive: true, mode: 0o700 });
   const temp = `${file}.${process.pid}.tmp`;
-  writeFileSync(temp, `${JSON.stringify(s)}\n`, { mode: 0o600 });
-  renameSync(temp, file);
+  try {
+    writeFileSync(temp, `${JSON.stringify(s)}\n`, { mode: 0o600 });
+    renameSync(temp, file);
+  } catch (e) { rmSync(temp, { force: true }); throw e; }
 }
 
 /** Whether something answers at a socket (the copies' host, run by another process). */
@@ -268,13 +271,28 @@ class FollowLoop {
     return this.pulling;
   }
 
+  /** Whether the last write of the status file found the disk full: said once, until one lands. */
+  private noRoom = false;
+  /**
+   * The status file, for the other processes that read it. A full disk costs only the file: a read in this process takes
+   * `status` itself, and the next change writes the file again. Thrown, it was a fault of the host per pull (Dec 25).
+   */
+  private saveStatus(): void {
+    try { writeStatus(this.folder.dir, this.outline, this.status); this.noRoom = false; }
+    catch (e) {
+      if (!diskFull(e)) throw e;
+      if (!this.noRoom) this.say(`the disk is full, so the copy's status file wasn't written (${(e as Error).message}); it is written again with the next change`);
+      this.noRoom = true;
+    }
+  }
+
   private stale(why: string): void {
     // A loop that was stopped writes nothing: another process may own the folder now.
     if (this.stopped) return;
     const since = this.status.copiedAt;
     if (this.status.stale?.why !== why) this.say(`stale: ${why}`);
     this.status = { ...this.status, stale: { since, why } };
-    writeStatus(this.folder.dir, this.outline, this.status);
+    this.saveStatus();
   }
 
   /** The home's host socket, or why not; a home that wasn't reached isn't asked again for REACH_BACKOFF_MS. */
@@ -306,7 +324,7 @@ class FollowLoop {
       if (opened && !this.status.copiedAt) {
         const at = new Date(statSync(this.file).mtimeMs).toISOString();
         this.status = { ...this.status, cursor: opened.store.log.cursor().lsn, asOf: at, copiedAt: at, homeInstanceId: opened.store.outlineInstanceId };
-        writeStatus(this.folder.dir, this.outline, this.status);
+        this.saveStatus();
       }
     }
     // Why the copy here can't be served, when it can't: said first, until the home answers and it is made again.
@@ -352,7 +370,7 @@ class FollowLoop {
       cursor: last?.lsn ?? range.after, logId: range.logId, asOf: last?.at ?? this.status.asOf ?? new Date(this.o.now()).toISOString(),
       copiedAt: last ? new Date(this.o.now()).toISOString() : this.status.copiedAt ?? new Date(this.o.now()).toISOString(), homeInstanceId, stale: null,
     };
-    writeStatus(this.folder.dir, this.outline, this.status);
+    this.saveStatus();
   }
 
   /**
@@ -549,7 +567,8 @@ export class OutlineFollower<B> {
   async read(): Promise<MirrorRead<B> | MirrorUnreadable> {
     if (this.closed) return { error: "isn't served: this process is stopping" };
     const f = await this.folder();
-    const status = readStatus(this.dir, this.outline);
+    // The loop's own word when this process owns the folder: a full disk can leave the file behind it.
+    const status = f.loops.get(this.outline)?.loop.status ?? readStatus(this.dir, this.outline);
     if (!this.exists() || !status?.copiedAt) {
       const why = status?.stale?.why;
       if (this.exists() && why) {

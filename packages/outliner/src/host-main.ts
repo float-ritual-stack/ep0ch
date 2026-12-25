@@ -1,3 +1,4 @@
+import { onceThereIsRoom } from "./disk-full";
 import { HerdrRuntimeRegistry } from "./herdr-registry";
 import { HerdrRegistryRunner } from "./herdr-runtime";
 import { OutlineHost } from "./outline-host";
@@ -47,7 +48,7 @@ try {
   const defaultOutline = process.env.EP0CH_DEFAULT_WS?.trim() || undefined;
   // A test's host asks `@name` lines after a shorter quiet (OUTLINER_AGENT_QUIET_MS, as OUTLINER_EXTENSION_POLL_MS).
   const quiet = Number(process.env.OUTLINER_AGENT_QUIET_MS);
-  const host = new OutlineHost({
+  const newHost = () => new OutlineHost({
     outlinesFolder,
     defaultOutline,
     ...(process.env.OUTLINER_AGENT_QUIET_MS && Number.isFinite(quiet) && quiet >= 0 ? { agentRequestQuietMs: quiet } : {}),
@@ -63,7 +64,9 @@ try {
       console.error(`Outline "${outline.name}" open: ${outline.database}`);
     },
   });
-  await host.start();
+  // A full disk refuses even the host's lock. Exiting for a restart spent systemd's start limit in seconds, and the
+  // host stayed down once there was room (Dec 25), so it waits here: a new host each try, as a failed one is closed.
+  const host = await onceThereIsRoom(async () => { const made = newHost(); await made.start(); return made; }, { say: line => console.error(`Outline host: ${line}`) });
   herdrRunner?.start();
   console.log(JSON.stringify({ status: "ready", pid: process.pid, socket: host.socketPath, outlines: host.outlinesFolder, ...(defaultOutline ? { defaultOutline } : {}) }));
 

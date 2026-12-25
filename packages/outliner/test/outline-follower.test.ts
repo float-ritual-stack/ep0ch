@@ -4,7 +4,7 @@
 // whose log is another (made again, restored) is rebuilt from, never applied over. Fictional notes throughout.
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { Database } from "bun:sqlite";
-import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { outlineLayout } from "@ep0ch/outline-core/outline-location";
 import { canonicalDump } from "../src/change-log";
@@ -122,6 +122,38 @@ test("while the home is away the copy is served, stale, and it catches up from i
   expect(dump(copyFile())).toBe(dump(far().database("field-notes")));
   farHost = new OutlineHost({ outlinesFolder: far().root, log: () => {} });
   await farHost.start();
+}, 30_000);
+
+// A full disk, Dec 25: the status file couldn't be written, each pull's rejection counted as a fault of the host, and
+// five in a minute ended the host with every outline it served. /dev/full answers any write with ENOSPC.
+test.skipIf(!existsSync("/dev/full"))("a full disk costs the copy's status file, never the pull: the copy is still served, and said once", async () => {
+  // Current first, so what the disk says and what this process knows differ once the home is away.
+  const current = await until(async () => { await follower.pull(); return follower.read(); }, r => !("error" in r) && !r.stale);
+  expect("error" in current ? current.error : current.stale).toBeUndefined();
+  await farHost.close();
+  const file = join(root, "mirrors", FAR, ".follow", "field-notes.json"), temp = `${file}.${process.pid}.tmp`;
+  const before = readFileSync(file, "utf8"), said = logged.length;
+  expect(JSON.parse(before).stale).toBeNull();
+  try {
+    for (let i = 0; i < 2; i++) {
+      rmSync(temp, { force: true });
+      symlinkSync("/dev/full", temp);
+      await follower.pull();
+      // The disk still says the copy is current; a read says what is so.
+      expect(readFileSync(file, "utf8")).toBe(before);
+      const now = await follower.read();
+      expect("error" in now ? now.error : now.stale?.why).toContain(FAR);
+    }
+    expect(existsSync(temp)).toBe(false);
+    expect(logged.slice(said).filter(l => l.includes("the disk is full"))).toHaveLength(1);
+    expect(await textOf(kettle.id)).toContain("nine");
+    await follower.pull();
+    expect(JSON.parse(readFileSync(file, "utf8")).stale.why).toContain(FAR);
+  } finally {
+    rmSync(temp, { force: true });
+    farHost = new OutlineHost({ outlinesFolder: far().root, log: () => {} });
+    await farHost.start();
+  }
 }, 30_000);
 
 test("a home whose log is another (the outline made again) is rebuilt from, never applied over", async () => {
