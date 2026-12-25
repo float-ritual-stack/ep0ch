@@ -977,21 +977,28 @@ export function bindExtensions(raw: ExtensionList | null): Bound {
 }
 
 let asking = 0;
+/** The newest read, while it is out: a read it replaced ends with it. */
+let reading: { reload: boolean; bound: Promise<unknown> } | null = null;
 /**
  * Read the service's list and bind it (`reload`: the service reads its folders now, not waiting for its
  * watcher). Only the newest read binds: one that answers after a later one (an event, then a reconnect) is
- * dropped. A failed read keeps what was bound and says so.
+ * dropped, and ends once the later one has bound, so whoever waited for it finds the list there (a script just
+ * written, then run). The later one reads the folders too when the one it replaces was to. A failed read keeps what
+ * was bound and says so.
  */
-export async function loadExtensions(board: SocketBoard, reload = false): Promise<Bound | { error: string } | null> {
-  const mine = ++asking;
-  let list: ExtensionList;
-  try { list = await board.request("extensions.list", { ...(reload ? { reload: true } : {}) }); } catch (e) {
-    if (mine !== asking) return null;
-    return { error: oneLine(e instanceof Error ? e.message : String(e)) };
-  }
-  if (mine !== asking) return null;
-  boundFrom = board;
-  return bindExtensions(list);
+export function loadExtensions(board: SocketBoard, reload = false): Promise<Bound | { error: string } | null> {
+  const mine = ++asking, fresh = reload || !!reading?.reload;
+  const read = (async () => {
+    let list: ExtensionList | undefined, error = "";
+    try { list = await board.request("extensions.list", { ...(fresh ? { reload: true } : {}) }); } catch (e) { error = oneLine(e instanceof Error ? e.message : String(e)); }
+    if (mine !== asking) { await reading?.bound; return null; }
+    reading = null;
+    if (!list) return { error };
+    boundFrom = board;
+    return bindExtensions(list);
+  })();
+  reading = { reload: fresh, bound: read };
+  return read;
 }
 
 /** The board whose list is bound now (loadExtensions): only the door on it unbinds it. */
@@ -1011,7 +1018,7 @@ export function restoreExtensionBinding(b: ReturnType<typeof extensionBinding>):
  */
 export function unbindExtensions(board: SocketBoard): void {
   if (boundFrom !== board) return;
-  asking++;
+  asking++; reading = null;
   boundFrom = null;
   bindExtensions(null);
 }
