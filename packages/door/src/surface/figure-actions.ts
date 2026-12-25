@@ -4,7 +4,8 @@ import { keyTable } from "./keymap";
 import { modeActionKeys, type ModeKey } from "./modes";
 import { resizeHeld } from "../resize";
 import { readContentSize } from "@ep0ch/outline-core/media-line";
-import { DENSITIES, isDensity, type Density } from "../graphs";
+import { DENSITIES, isDensity, type Density, type FigureInfo } from "../graphs";
+import type { Msg } from "../board";
 import { RECORDED_AS } from "../socket";
 
 export const FIGURE_SIZE_KEYS: readonly ModeKey[] = keyTable("figure size", "a selected figure in a note", [
@@ -12,6 +13,16 @@ export const FIGURE_SIZE_KEYS: readonly ModeKey[] = keyTable("figure size", "a s
   { key: "shift+up", action: "figure.scroll", label: "scroll inside", args: { by: -1 } }, { key: "shift+down", action: "figure.scroll", label: "scroll inside", args: { by: 1 } },
   { key: "drag", action: "figure.resize" },
 ]);
+
+/**
+ * Figure `f` as note `m` has it: itself when it was drawn from `m`'s revision, else the same figure (its number, kind
+ * and title) once `m` is laid out, as after an undo that no frame has drawn yet. Undefined when `m` no longer has it.
+ */
+function figureIn(surface: On["surface"], f: FigureInfo, m: Msg, host: On["host"]): FigureInfo | undefined {
+  if (f.revision === m.revision) return f;
+  surface.refresh(m); surface.layAgain(host); host.redraw();
+  return surface.figuresDrawn.find(x => x.n === f.n && x.kind === f.kind && x.title === f.title && x.note === f.note && x.revision === m.revision);
+}
 
 const nextDensity = (d: Density): Density => DENSITIES[(DENSITIES.indexOf(d) + 1) % DENSITIES.length]!;
 
@@ -110,14 +121,12 @@ export const figureActions = {
     },
     examples: [{ act: "figure.size figure=1 height=8 width=full", does: "shows eight rows inside a figure spanning the tile, saving both in its YAML" }],
     async run({ figure, height, width }, { surface, host }: On, actor) {
-      const f = surface.figureNamed(figure, "any");
+      const named = surface.figureNamed(figure, "any");
       return surface.inTurn(async () => {
-        const m = await host.ctx.board.get(f.note ?? surface.requireNote().id);
-        if (!m || f.line === undefined) throw new ActionRefused("open the figure's note to resize it");
-        if (m.revision !== f.revision) {
-          surface.refresh(m); host.redraw();
-          throw new ActionRefused("the figure's note changed; resize again after it redraws");
-        }
+        const m = await host.ctx.board.get(named.note ?? surface.requireNote().id);
+        if (!m || named.line === undefined) throw new ActionRefused("open the figure's note to resize it");
+        const f = figureIn(surface, named, m, host);
+        if (f?.line === undefined) throw new ActionRefused("the figure's note changed; resize again after it redraws");
         const size = { height, width: width ?? (height === undefined ? f.size.width === "full" ? "fit" : "full" : undefined) };
         const checked = readContentSize(size);
         if (checked.problems.length) throw new ActionRefused(checked.problems.join(" · "));

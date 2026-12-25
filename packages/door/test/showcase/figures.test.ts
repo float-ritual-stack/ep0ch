@@ -286,42 +286,49 @@ describe.skipIf(!outliner)("the showcase screen: figures: steps, tabs and Markdo
     await app.dispatch.act({ action: "open", tile, args: { id: seeded.notes.figureSizing.id } }, USER);
     await until(() => screen().includes("WORKSHOP LANDINGS") && screen().includes("Landing 1"), "the build log timeline");
     const before = (await board.get(seeded.notes.figureSizing.id))!;
-    const lines = screen().split("\n"), top = lines.findIndex(l => l.includes("WORKSHOP LANDINGS"));
-    const x = lines[top]!.indexOf("WORKSHOP LANDINGS") + 5;
-    const bottom = lines.findIndex((l, i) => i > top && l.includes("+") && /[┄─╌·.]{4}/.test(l));
-    expect(bottom, lines.slice(top, top + 25).join("\n")).toBeGreaterThan(top);
-    press({ kind: "mouse", action: "down", button: 0, x, y: bottom });
-    press({ kind: "mouse", action: "drag", button: 0, x, y: bottom + 3 });
-    await until(() => plain(h.painted[bottom + 3] ?? "").includes("let go to save"), "the held edge follows the pointer");
-    expect((await board.get(before.id))!.text).toBe(before.text);
-    press({ kind: "mouse", action: "up", button: 0, x, y: bottom + 3 });
-    await untilAsync(async () => /height: \d+/.test((await board.get(before.id))!.text.split("::graph-table")[0]!), "drag writes height into the timeline YAML");
-    press({ kind: "char", ch: "z", ctrl: true });
-    await untilAsync(async () => (await board.get(before.id))!.text === before.text, "ctrl+z restores the figure YAML");
-    const side = screen().split("\n")[top]!.lastIndexOf("+");
-    press({ kind: "mouse", action: "down", button: 0, x: side, y: top + 1 });
-    press({ kind: "mouse", action: "drag", button: 0, x: side + 10, y: top + 1 });
-    press({ kind: "mouse", action: "up", button: 0, x: side + 10, y: top + 1 });
-    await untilAsync(async () => /width: full/.test((await board.get(before.id))!.text.split("::graph-table")[0]!), "side drag writes full width");
-    press({ kind: "char", ch: "z", ctrl: true });
-    await untilAsync(async () => (await board.get(before.id))!.text === before.text, "undo the width");
-    await app.dispatch.act({ action: "figure.size", tile, args: { figure: "1", height: 3 } }, USER);
-    await until(() => screen().includes("WORKSHOP LANDINGS") && !screen().split("WORKSHOP LEDGER")[0]!.includes("Landing 3"), "height keeps three rows inside the timeline");
-    const elements = (await app.act({ action: "elements", tile, as: "figure-reader" }) as any).elements;
-    const control = elements.find((e: any) => e.kind === "figure" && /^↔ fit/.test(e.label));
-    await app.dispatch.act({ action: "element.select", tile, args: { n: control.n } }, USER);
-    const yBefore = screen().split("\n").findIndex(l => l.includes("WORKSHOP LANDINGS"));
-    for (let i = 0; i < 4; i++) press({ kind: "down", shift: true });
-    expect(screen().split("WORKSHOP LEDGER")[0]).toContain("Landing 3");
-    expect(screen().split("\n").findIndex(l => l.includes("WORKSHOP LANDINGS"))).toBe(yBefore);
-    ch("=");
-    await untilAsync(async () => /width: full/.test((await board.get(before.id))!.text.split("::graph-table")[0]!), "= writes full width");
-    press({ kind: "char", ch: "z", ctrl: true });
-    await untilAsync(async () => !/width: full/.test((await board.get(before.id))!.text.split("::graph-table")[0]!), "undo =");
-    press({ kind: "char", ch: "z", ctrl: true });
-    await untilAsync(async () => (await board.get(before.id))!.text === before.text, "undo the height");
-    await app.dispatch.act({ action: "open", tile, args: { id: seeded.notes.figures.id } }, USER);
-    for (let i = 0; i < 3 && S().focus === "stage"; i++) press({ kind: "esc" });
+    try {
+      const lines = screen().split("\n"), top = lines.findIndex(l => l.includes("WORKSHOP LANDINGS"));
+      const x = lines[top]!.indexOf("WORKSHOP LANDINGS") + 5;
+      const bottom = lines.findIndex((l, i) => i > top && l.includes("+") && /[┄─╌·.]{4}/.test(l));
+      expect(bottom, lines.slice(top, top + 25).join("\n")).toBeGreaterThan(top);
+      press({ kind: "mouse", action: "down", button: 0, x, y: bottom });
+      press({ kind: "mouse", action: "drag", button: 0, x, y: bottom + 3 });
+      await until(() => plain(h.painted[bottom + 3] ?? "").includes("let go to save"), "the held edge follows the pointer");
+      expect((await board.get(before.id))!.text).toBe(before.text);
+      press({ kind: "mouse", action: "up", button: 0, x, y: bottom + 3 });
+      await untilAsync(async () => /height: \d+/.test((await board.get(before.id))!.text.split("::graph-table")[0]!), "drag writes height into the timeline YAML");
+      press({ kind: "char", ch: "z", ctrl: true });
+      await untilAsync(async () => (await board.get(before.id))!.text === before.text, "ctrl+z restores the figure YAML");
+      const side = screen().split("\n")[top]!.lastIndexOf("+");
+      press({ kind: "mouse", action: "down", button: 0, x: side, y: top + 1 });
+      press({ kind: "mouse", action: "drag", button: 0, x: side + 10, y: top + 1 });
+      press({ kind: "mouse", action: "up", button: 0, x: side + 10, y: top + 1 });
+      await untilAsync(async () => /width: full/.test((await board.get(before.id))!.text.split("::graph-table")[0]!), "side drag writes full width");
+      press({ kind: "char", ch: "z", ctrl: true });
+      await untilAsync(async () => (await board.get(before.id))!.text === before.text, "undo the width");
+      await app.dispatch.act({ action: "figure.size", tile, args: { figure: "1", height: 3 } }, USER);
+      await until(() => screen().includes("WORKSHOP LANDINGS") && !screen().split("WORKSHOP LEDGER")[0]!.includes("Landing 3"), "height keeps three rows inside the timeline");
+      const elements = (await app.act({ action: "elements", tile, as: "figure-reader" }) as any).elements;
+      const control = elements.find((e: any) => e.kind === "figure" && /^↔ fit/.test(e.label));
+      await app.dispatch.act({ action: "element.select", tile, args: { n: control.n } }, USER);
+      const yBefore = screen().split("\n").findIndex(l => l.includes("WORKSHOP LANDINGS"));
+      for (let i = 0; i < 4; i++) press({ kind: "down", shift: true });
+      expect(screen().split("WORKSHOP LEDGER")[0]).toContain("Landing 3");
+      expect(screen().split("\n").findIndex(l => l.includes("WORKSHOP LANDINGS"))).toBe(yBefore);
+      ch("=");
+      await untilAsync(async () => /width: full/.test((await board.get(before.id))!.text.split("::graph-table")[0]!), "= writes full width");
+      press({ kind: "char", ch: "z", ctrl: true });
+      await untilAsync(async () => !/width: full/.test((await board.get(before.id))!.text.split("::graph-table")[0]!), "undo =");
+      press({ kind: "char", ch: "z", ctrl: true });
+      await untilAsync(async () => (await board.get(before.id))!.text === before.text, "undo the height");
+    } finally {
+      // A test that stops half way leaves the next one its section as it was.
+      const now = (await board.get(before.id))!;
+      if (now.text !== before.text) await board.update(before.id, before.text, now.revision!);
+      await app.dispatch.act({ action: "open", tile, args: { id: seeded.notes.figures.id } }, USER);
+      for (let i = 0; i < 3 && S().focus === "stage"; i++) press({ kind: "esc" });
+      (app as any).lastInput = 0;
+    }
   }, 20_000);
 
   test("PIE-1099: arrows enter a tab's rows on the first press and keep working after repaint", async () => {
@@ -472,6 +479,30 @@ describe.skipIf(!outliner)("the showcase screen: figures: steps, tabs and Markdo
     (app as any).lastInput = 0;
   }, 20_000);
 
+
+  // What went red once in ten full runs: the drag after a ctrl+z was refused, as the figure was read off the frame drawn before the undo.
+  test("a figure sized right after ctrl+z, before the door draws the undo, keeps the size asked for", async () => {
+    await app.dispatch.act({ action: "section", args: { name: "live" } }, USER);
+    press({ kind: "enter" });
+    const tile = S().stages.get(S().sel).top.layoutGet().tiles[0].name, id = seeded.notes.figureSizing.id;
+    await app.dispatch.act({ action: "open", tile, args: { id } }, USER);
+    await until(() => screen().includes("WORKSHOP LANDINGS") && screen().includes("Landing 1"), "the build log timeline");
+    const before = (await board.get(id))!, figure = async () => (await board.get(id))!.text.split("::graph-table")[0]!;
+    try {
+      await app.dispatch.act({ action: "figure.size", tile, args: { figure: "1", height: 3 } }, USER);
+      await until(() => screen().includes("WORKSHOP LANDINGS") && !screen().split("WORKSHOP LEDGER")[0]!.includes("Landing 3"), "the height drawn");
+      press({ kind: "char", ch: "z", ctrl: true });
+      expect(await app.dispatch.act({ action: "figure.size", tile, args: { figure: "1", width: "full" } }, USER)).toMatchObject({ wrote: { width: "full" } });
+      expect(await figure()).toContain("width: full");
+      expect(await figure()).not.toContain("height: 3");
+    } finally {
+      const now = (await board.get(id))!;
+      if (now.text !== before.text) await board.update(id, before.text, now.revision!);
+      await app.dispatch.act({ action: "open", tile, args: { id: seeded.notes.figures.id } }, USER);
+      for (let i = 0; i < 3 && S().focus === "stage"; i++) press({ kind: "esc" });
+      (app as any).lastInput = 0;
+    }
+  }, 20_000);
 
   test("the live showcase counts its garden view by block and by page", async () => {
     await app.act({ action: "section", args: { name: "live" }, as: "test-agent" });

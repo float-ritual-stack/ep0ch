@@ -87,6 +87,9 @@ describe.skipIf(!outliner)("the showcase screen: how a note looks: headings, sty
       // ctrl+z takes the press back whole, once its run has finished.
       await untilAsync(async () => app.dispatch.act({ action: "ext.undo", tile: "lists" }, USER).then(() => true, e => { if (/still running/.test(String(e))) return false; throw e; }), "the press undone once its run ended");
       await untilAsync(async () => !(await text()).split("\n")[9]!.includes("[style.list."), "the press undone");
+      // The reader has read the undo, as a person sees before they tune: a nudge is held to the revision the reader shows.
+      const undone = (await board.get(id))!.revision;
+      await until(() => { screen(); return S().stage(SECTIONS.findIndex(x => x.key === "style-one-list")).top.pane("lists").surface.msg?.revision === undone; }, "the reader on the undone note");
       // Tune zebra again on the same list, as [+] does, and save: written against the note as it is now.
       await app.dispatch.act({ action: "tune.set", args: { row: "list.zebra", value: "on", level: "list" }, tile: "tune" }, USER);
       expect(await app.dispatch.act({ action: "tune.save", args: { level: "list" }, tile: "tune" }, USER)).toMatchObject({ saved: true });
