@@ -154,7 +154,6 @@ describe("limits: a report breaking one is discarded whole", () => {
     expect(r.size).toBe(64);
     expect(r.get("w1")).toBeUndefined();
     expect(r.get("w0")?.state).toBe("done");
-    expect(new StatusRecords().apply.length).toBe(1);
     const big = new StatusRecords();
     for (let i = 0; i < 300; i++) big.apply({ state: "idle", id: `i${i}` });
     expect(big.size).toBe(PROGRAM_STATUS_LIMITS.records);

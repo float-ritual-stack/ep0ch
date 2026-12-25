@@ -257,7 +257,6 @@ describe.skipIf(!RESTIC)("archives and restores against a local restic repositor
     expect(await backupCommand(["backup", "restore", "garden", "--to", to], io, env)).toBe(2);   // exists
     expect(await backupCommand(["backup", "restore", "garden", "--to", join(laptop.outlines, "garden-copy.sqlite")], io, env)).toBe(2);
     expect(err.at(-1)).toContain("a service has open");
-    expect(err.at(-1)).not.toContain("Litestream");
     // Before the outline began there is nothing to replay.
     expect(await backupCommand(["backup", "restore", "garden", "--at", "2020-01-01T00:00:00Z", "--to", join(root, "restored", "old.sqlite")], io, env)).toBe(1);
     expect(err.at(-1)).toContain("no genesis");

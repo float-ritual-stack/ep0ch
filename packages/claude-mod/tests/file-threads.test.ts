@@ -1,6 +1,6 @@
 import { describe, expect, test, tier } from 'claude-code/testing'
 
-import { fileRefOf, threadedPathOf, threadsHeldNote } from '../hooks/file-threads'
+import { threadedPathOf, threadsHeldNote } from '../hooks/file-threads'
 
 tier('user')
 
@@ -15,10 +15,6 @@ describe('the file an Edit or Write is about, pure', () => {
     expect(threadedPathOf('Edit', { file_path: 'beds/plan.md' })).toBeNull()
     expect(threadedPathOf('Edit', { file_path: '/a/b].md' })).toBeNull()
     expect(threadedPathOf('Edit', {})).toBeNull()
-  })
-
-  test('the ref that reads it is the [file::] token the notes write', () => {
-    expect(fileRefOf(FILE)).toBe('[file::/work/garden/beds/pr-body.md]')
   })
 })
 

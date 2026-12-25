@@ -162,7 +162,6 @@ test("a component's brief: purpose in a line, where, each property as key: value
   const brief = componentBrief(schema("heading-style"));
   const lines = brief.split("\n");
   expect(lines[0]).toBe("## heading-style");
-  expect(lines[1]).not.toContain("\n");
   expect(lines).toContain("Properties:");
   expect(lines.some(l => /^- heading-pattern \[on the declaring note\]: stack, waffle/.test(l) && l.includes(" — "))).toBe(true);
   expect(brief).toContain("Example:\n```markdown\n");

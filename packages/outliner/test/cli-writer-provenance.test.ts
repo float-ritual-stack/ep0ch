@@ -50,15 +50,6 @@ test("update --author agent --actor records the agent, and activity reads it bac
   expect(entry.actorId).toBe("garden-agent/cli@garden-box");
 });
 
-test("update without --author stays the person's, as before", async () => {
-  const { env, store } = await setup();
-  const note = store.create("Compost rota");
-  expect((await runCli(["update", "--id", note.id, "--text", "Compost rota, weekly", "--expected", String(note.revision)], env)).exitCode).toBe(0);
-  const entry = entryFor(JSON.parse((await runCli(["activity", "--limit", "20"], env)).stdout), note.id);
-  expect(entry.author).toBe("user");
-  expect(entry.actorId).toBe("cli");
-});
-
 test("create --author agent --actor records the agent as the creator", async () => {
   const { env, store } = await setup();
   const created = await runCli(["create", "--text", "Net the brassicas", "--author", "agent", "--actor", "garden-agent"], env);

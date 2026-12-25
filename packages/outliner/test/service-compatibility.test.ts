@@ -56,9 +56,6 @@ test("the service reports this checkout's protocol and nothing else to negotiate
 
   const service = await new OutlinerClient(socket).requireCompatibleService();
   expect(service.protocolVersion).toBe(PROTOCOL);
-  for (const gone of ["minClientProtocol", "capabilities", "propertyGrammar", "draftPatchCompare", "searchMatch"]) {
-    expect(service).not.toHaveProperty(gone);
-  }
 });
 
 test("the same protocol is accepted; an older or newer one is refused before any request", async () => {

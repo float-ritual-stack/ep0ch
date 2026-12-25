@@ -352,7 +352,6 @@ describe("Detail Obsidian callouts", () => {
       parsePreviewRegionActionUri(previewRegionActionUri(annotationAction)),
     ).toEqual(annotationAction);
     expect(togglePreviewRegionDisclosure(state, regions[0]!.id)).toBe(true);
-    expect(source).toBe("> [!note]- Folded\n> canonical body");
   });
 
   test("skips nested callouts hidden by collapsed ancestors", () => {

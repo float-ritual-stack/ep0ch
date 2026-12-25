@@ -541,7 +541,7 @@ describe.skipIf(!outliner)("the showcase screen: how a note looks: headings, sty
     expect(listed()).toEqual(expect.arrayContaining(BUILTIN_COMPONENT_SCHEMAS.map(s => s.id)));
     expect(listed()).toEqual(expect.arrayContaining(["echonet-subscription", "echonet-area"]));
     for (const id of ["graph-stat", "graph-table", "graph-quadrant", "links", "box", "image", "hero-image", "embed", "code-fence"]) expect(listed()).toContain(id);
-    expect(await app.act({ action: "library.component", args: { name: "graph-quadrant" }, as: "test-agent" })).toMatchObject({});
+    await app.act({ action: "library.component", args: { name: "graph-quadrant" }, as: "test-agent" });
     await app.act({ action: "library.part", args: { part: "overview" }, as: "test-agent" });
     await until(() => screen().includes("graph-quadrant · figures · live: yes") && screen().includes("source · y copies"), "a figure's overview", 5000);
   }, 20_000);

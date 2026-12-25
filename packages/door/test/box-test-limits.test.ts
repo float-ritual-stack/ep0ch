@@ -213,7 +213,7 @@ describe("scripts/box-test limits", () => {
   }, 360_000);
 
   test("the timeout stops the run, exit 124, nothing left", async () => {
-    const r = box(worktree("wt-f"), "f1", [], { EP0CH_BOX_MAX: "90" });
+    const r = box(worktree("wt-f"), "f1", [], { EP0CH_BOX_MAX: "30" });
     await until("the run to start", r.started);
     await until("its daemon", () => r.daemons().length > 0);
     const dir = runDirOf(r.daemons()[0]!);

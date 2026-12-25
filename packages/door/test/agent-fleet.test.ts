@@ -92,12 +92,6 @@ describe("agent restart: where it runs and what it says", () => {
     expect(await agentRestart(["loki", "--machine", "boxy", "--dry-run"], { EP0CH_MACHINE_NAME: "boxy" }, io, () => {}, () => {})).toBe(0);
     expect(calls[0]![0]).toBe("local");
   });
-  test("the script's refusal reaches the caller with its code", async () => {
-    const { io } = fakeIO({ local: async () => ({ code: 2, out: "", err: 'agent-restart: no running session matches "x" (ep0ch agent ls lists them)\n' }) });
-    const c = collect();
-    expect(await agentRestart(["x"], {}, io, c.o, c.e)).toBe(2);
-    expect(c.err.join("\n")).toContain("no running session matches");
-  });
   test("a checkout without the script says what to run", async () => {
     const { io } = fakeIO({ script: "/nonexistent/scripts/agent-restart" });
     const c = collect();

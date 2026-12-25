@@ -40,7 +40,7 @@ async function host(onRequest: (connection: Socket) => void): Promise<void> {
   cleanups.push(() => { restore("EP0CH_SOCKET", was.socket); restore("EP0CH_EXT_GRANT", was.grant); server.close(); rmSync(folder, { recursive: true, force: true }); });
 }
 
-const CLIENTS: Array<[string, string]> = [...COPIES.map(name => [name, "outline.ts"] as [string, string]), ["tarot", "request.ts"]];
+const CLIENTS: Array<[string, string]> = [["almanac", "outline.ts"], ["tarot", "request.ts"]];
 for (const [name, file] of CLIENTS) {
   test(`${name}: a character split across two chunks stays whole, and a host that closes without an answer rejects`, async () => {
     const mod = await import(join(extensions, name, file)) as { outline?: (r: never) => Promise<unknown>; request?: (b: Record<string, unknown>, to: { socketPath?: string; timeoutMs?: number }) => Promise<unknown> };

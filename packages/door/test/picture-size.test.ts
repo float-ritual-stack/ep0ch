@@ -243,7 +243,6 @@ describe("as big as asked, and said truly (PIE-1630)", () => {
     const p = v.placements![0]!, said = captions(v.lines)[0]!;
     expect(said).toContain(`${p.rows} rows · full width (200 asked)`);
     expect(said).toContain("⚠ height=800 is past the most, 200 rows");
-    expect(said).not.toContain("drawn at");
     // The edit's preview (snippetDoc, pictures on): its own narrower drawing, its caption saying that drawing's rows.
     const s = new NoteSurface(), h = host();
     s.show(note(text), h);

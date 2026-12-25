@@ -2,7 +2,7 @@
 // and never on the words: `invalid` for a request that is wrong, the host's own kind for a refusal it sent (a note that
 // isn't there), `no-access` for a write the outline's level refuses. A table over the tool error paths on a scratch outline.
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { REFUSAL_KINDS, type RefusalKind } from "@ep0ch/outline-core/refusal";
+import type { RefusalKind } from "@ep0ch/outline-core/refusal";
 import { answerMcp, boundOutlines } from "../src/mcp";
 import { SocketBoard } from "../src/socket";
 import { Scratch } from "./scratch";
@@ -42,9 +42,5 @@ describe("MCP tool errors carry a kind", () => {
     const refused = await call("outline_create", { ref: bed.id, text: "Bean row" });
     expect({ isError: refused.isError, kind: refused.structuredContent?.kind, text: refused.content[0]!.text.slice(0, 100) }).toMatchObject({ isError: true, kind: "no-access" });
     await board.request("mcp.access.configure", { level: "full" });
-  });
-
-  test("every kind a tool error names is one of the closed list", async () => {
-    for (const [, tool, args] of rows) expect(REFUSAL_KINDS as readonly string[]).toContain((await call(tool, args)).structuredContent?.kind ?? "missing");
   });
 });

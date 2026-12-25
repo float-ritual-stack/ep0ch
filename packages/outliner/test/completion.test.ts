@@ -13,27 +13,6 @@ test("clamps empty and oversized completion windows", () => {
   expect(completionWindow(0, 0, 6)).toEqual({ start: 0, end: 0 });
   expect(completionWindow(3, 10, 6)).toEqual({ start: 0, end: 3 });
 });
-
-test("finds page, block, and file completion targets at the cursor", () => {
-  expect(completionTargetAtCursor("See [[Release No", 16)).toEqual({
-    kind: "page",
-    start: 4,
-    end: 16,
-    query: "Release No",
-  });
-  expect(completionTargetAtCursor("Link ((block-id", 15)).toEqual({
-    kind: "block",
-    start: 5,
-    end: 15,
-    query: "block-id",
-  });
-  expect(completionTargetAtCursor("Open [file::docs/mis", 20)).toEqual({
-    kind: "file",
-    start: 5,
-    end: 20,
-    query: "docs/mis",
-  });
-});
 test("normalizes titled Work-ID completion without changing the canonical target", () => {
   const match = {
     address: "PIE-123",

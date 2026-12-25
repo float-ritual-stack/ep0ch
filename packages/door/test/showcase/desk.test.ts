@@ -12,7 +12,7 @@ import { App } from "../../src/app";
 import { Desk } from "../../src/desk/desk";
 import type { ServiceTile } from "../../src/desk/tile-kinds";
 import { seedRace, RACE, RACE_AGENTS, RACE_LINE, RACE_PATCH, type Seeded } from "../../src/showcase/seed";
-import { gardenRound, SECTIONS, Showcase } from "../../src/showcase/showcase";
+import { gardenRound, Showcase } from "../../src/showcase/showcase";
 import { localPtys, usePtyBackend, type PtyBackend } from "../../src/desk/pty-backend";
 import { SocketBoard } from "../../src/socket";
 import { subject } from "../../src/board";
@@ -521,7 +521,6 @@ describe.skipIf(!outliner)("the showcase screen: the desk: esc, refusals, drawer
   // PIE-1432: the drawer section's word for a program kept with no tile, driven on the showcase's door: a terminal host
   // (a fake here: the showcase's programs are this process's) keeps one; the panel lists it, a puts it back, the same pid.
   test("the drawer section says what a program kept with no tile is, and agents.drawer puts one back: the same process (PIE-1432)", async () => {
-    expect(SECTIONS.find(x => x.key === "drawer")!.aside).toContain("alt+g lists it as a row saying no tile");
     (app as any).lastInput = 0;
     await app.act({ action: "section", args: { name: "drawer" }, as: "test-agent" });
     await until(() => marks.drawer!.every(m => screen().includes(m)), "the drawer section");

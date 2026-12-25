@@ -214,12 +214,11 @@ describe("what a soft-mention read costs and says", () => {
 
   test("a read that stops looking says so", () => {
     const s = store();
-    const hub = s.create("Hub [page::hub]");
+    s.create("Hub [page::hub]");
     s.create("Real [thread::hub]");
     for (let i = 0; i < 5; i++) s.create(`Chatter ${i} about the hub`);
     const read = softMentionRows((s as any).database, ["hub"], () => false, 50, 3);
     expect(read).toEqual({ rows: [], truncated: true });
-    expect(hub.id).toBeTruthy();
   });
 });
 

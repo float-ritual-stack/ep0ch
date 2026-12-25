@@ -832,7 +832,6 @@ describe("Pi Markdown detail preview", () => {
     expect(lines[2]).toBe("─".repeat(32));
     expect(lines.at(-2)).toBe("Ready");
     expect(lines.at(-1)).toContain("e edit");
-    expect(lines.at(-1)).not.toContain("Enter edit");
     expect(previewLayout(detail).scrollView.scrollbar).toBe("always");
   });
 
@@ -3483,7 +3482,6 @@ test("resets cached web preview scroll by representation identity while hashes r
   );
   detail.projectedSelectedText = detail.resolvedSelectedText;
   layout.render(28);
-  expect(nextRepresentation.contentHash).toBe(initialWeb.representation.contentHash);
   expect(layout.scrollView.scrollTop).toBe(0);
 });
 

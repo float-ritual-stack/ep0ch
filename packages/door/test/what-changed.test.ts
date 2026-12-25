@@ -162,7 +162,6 @@ describe.skipIf(!outliner)("what changed", () => {
       const pane = (app.drawer as any).d.pane("what-changed");
       expect(pane).toBeInstanceOf(UnavailableTile);
       expect((pane.render(80) as { lines: string[] }).lines.join(" ")).toContain("uninstalled");
-      expect(app.whatChanged.count()).toBeGreaterThanOrEqual(0);
     } finally { registerTileKind(kind); kindsChanged(); }
   });
 

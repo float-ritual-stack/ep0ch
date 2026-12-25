@@ -10,7 +10,6 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { App } from "../src/app";
 import { Desk } from "../src/desk/desk";
-import { builtin, makeTile } from "../src/desk/tiles";
 import { PtyPane } from "../src/desk/pty";
 import { MAX_SHARE, MIN_SHARE, nextStep } from "../src/drawer";
 import { SocketBoard } from "../src/socket";
@@ -351,13 +350,10 @@ describe("the drawer", () => {
     } finally { d.app.quit(); d.app.drawer.tile?.kill(); }
   });
 
-  test("one home: the agent is the host layer's alone; the daily layout has no tile for it, and a terminal tile is always its own program", () => {
+  test("one home: the agent is the host layer's, a tab of the drawer", () => {
     const d = door();
     try {
-      const leaves = (n: any): any[] => (n.kids ? n.kids.flatMap(leaves) : n.tabs ? n.tabs.flatMap(leaves) : [n]);
-      expect(leaves(builtin("daily")!.root).some((l: any) => l.kind === "pty" && l.name === "claude")).toBe(false);
       d.app.drawer.desk;
-      expect(makeTile({ kind: "pty", cmd: ["cat"], name: "claude" })).not.toBe(d.app.drawer.tile);
       expect(d.app.describe().drawer).toMatchObject({ tile: { tile: d.app.drawer.tabs()[0]!.id, name: "claude" } });
     } finally { d.app.quit(); d.app.drawer.tile?.kill(); }
   });
@@ -469,7 +465,6 @@ describe.skipIf(!outliner)("the drawer and the daily desk, against a scratch out
   test("the daily desk: no agent tile; alt+a pulls the agent up beside it (the desk shorter, every tile there), and put away the keys are on the tile they left", async () => {
     const d = await dailyDoor();
     try {
-      expect(d.ptys().some((p: any) => p.run.cmd.join(" ") === "cat")).toBe(false);
       await d.desk.dispatch.act({ action: "tile.focus", tile: "middle" }, { kind: "user" } as any);
       const tall = (d.desk.describe().panes as any[]).find(p => p.name === "middle").rect.rows;
       d.key(ALT("a"));

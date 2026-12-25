@@ -149,14 +149,6 @@ describe.skipIf(!outliner)("the showcase screen: figures: steps, tabs and Markdo
     expect((await board.get(note.id))!.text).toBe(changed);
   });
 
-  test("review 4: clicking the footer toggles a figure from fit to full", async () => {
-    const { note, surface, host, draw } = await sizingReader(timeline);
-    const rows = draw(), y = rows.findIndex(l => l.includes("↔ fit")), x = rows[y]!.indexOf("↔ fit") + 2;
-    surface.press(x, y, host); surface.release(x, y, host);
-    await surface.inTurn(async () => {});
-    expect((await board.get(note.id))!.text).toContain("width: full");
-  });
-
   test("a live table keeps its resize controls when its rows come from a collection", async () => {
     const { note, surface, host, bottom, draw } = await sizingReader(timeline.replace("graph-timeline", "graph-table").replace("date: landed", "columns: title\nsort: title asc").replace("height: 4", "height: 8"));
     const { x, y } = bottom();

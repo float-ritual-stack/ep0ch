@@ -39,7 +39,7 @@ const article = (html: string) => (/<article\b[\s\S]*<\/article>/.exec(html)?.[0
 
 test("a link and bold in a callout, and bold that opens or ends a list item, are drawn, not left as source", async () => {
   const { store, page } = await setup();
-  const yesterday = store.create("Yesterday's shed log [page::shed-log-yesterday] [publish::true]");
+  store.create("Yesterday's shed log [page::shed-log-yesterday] [publish::true]");
   const note = store.create([
     "Shed log [publish::true]",
     "",
@@ -65,7 +65,6 @@ test("a link and bold in a callout, and bold that opens or ends a list item, are
     "Ends in a link to [the plan](https://shed.example/plan)",
   ].join("\n"));
   const html = article(await page(note.id));
-  expect(yesterday.id).toBeTruthy();
   expect(html).not.toContain("**");
   expect(html).not.toMatch(/\]\(\//);
   expect(html).toMatch(/<a href="[^"]*shed-log-yesterday[^"]*">/);

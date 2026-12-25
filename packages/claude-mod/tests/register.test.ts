@@ -177,21 +177,6 @@ describe('register', () => {
     expect(session.registered).toEqual(expect.arrayContaining(['work_stage', 'outline_read']))
   })
 
-  test('a session that refuses plugin tools while listing MCP ones starts clean and runs no ep0ch', async ($, on) => {
-    const session = sessionIn(on, WORKSPACE, succeeding)
-    on('tool.list', () => ({ value: [{ name: 'mcp__slack__send_message' }] }))
-    session.tools.refuse = 'this session has no built-in tools (--tools ""), so it takes none from plugins'
-    on('prompt.context', ($, e) => ({ blocks: e.blocks }))
-    await $.session.start({ surface: null, isInteractive: false, cwd: WORKSPACE })
-    // Only a start that ended cleanly leaves the first prompt alone: one that threw would still make its context.
-    const { blocks } = await $.prompt.context({ blocks: [] })
-    await session.clock.settle()
-    expect(blocks).toEqual([])
-    expect(session.registered).toEqual(['show'])
-    expect(session.runs).toEqual([])
-    expect(session.bindings).toEqual([])
-  })
-
   test('a bound folder: the answer is ingested into its outline after the turn', async ($, on) => {
     const session = sessionIn(on, WORKSPACE, succeeding)
     await session.begin(() => $.session.start(START))

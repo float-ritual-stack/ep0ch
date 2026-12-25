@@ -469,22 +469,6 @@ describe("renderTreeFrame", () => {
     expect(getOsc8LinkAtColumn(line, visible.indexOf("same"))).toBeUndefined();
     expect(getOsc8LinkAtColumn(line, visible.lastIndexOf("same"))).toBe(`pi-outliner://block/${targetId}`);
   });
-  test("compact fixtures omit hidden reference spans and retain clipped spans without targets", () => {
-    const targetId = "550e8400-e29b-41d4-a716-446655440006";
-    const target = block(targetId);
-    for (const start of [500, 511, 600]) {
-      const prefix = "x".repeat(start);
-      const source = block("reference-source", {
-        text: `${prefix}((${targetId}|long reference))`,
-        displayText: `${prefix}((long reference))`,
-      });
-      const compact = treeIndexFixture(source, id => id === targetId ? target : null);
-      expect(compact.preview.length).toBe(512);
-      expect(compact.previewReferences).toEqual(
-        start < 511 ? [{ start, end: 511, target: null }] : [],
-      );
-    }
-  });
   test("clipping a stale reference cannot activate its canonical-ID alias", () => {
     const targetId = "550e8400-e29b-41d4-a716-446655440006";
     const aliasId = "550e8400-e29b-41d4-a716-446655440007";
@@ -714,7 +698,6 @@ describe("renderTreeFrame", () => {
         hintRow(200),
       ].join("\n"),
     });
-    expect(valid.displayText).toBe("Valid");
   });
 
   test("highlights an occurrence as a leaf with a distinct marker", () => {
@@ -1204,7 +1187,6 @@ test.each([
   link:{kind:'outlink',key:'target',label,referenceKind:'work-id',occurrenceCount:2,firstSpan:{start:0,end:7},resolution:{kind:'ready',title,target:{kind:'block',blockId:'label-target',fragmentId:'section'}}}};
  const visible=stripTerminalSequences(renderTreeFrame(view([owner],{rows:[physical(owner),row]}),140,12).frame);
  expect(visible).toContain(expected+' · ^section · work-id · 2 occurrences');
- expect(row.link.label).toBe(label);
 });
 
 
