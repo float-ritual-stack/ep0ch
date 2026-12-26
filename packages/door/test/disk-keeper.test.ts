@@ -2,7 +2,7 @@
 // disk, the real `offload` from scripts/disk, real rsync, and the storage box as the fake ssh's "other machine" (a
 // scratch folder). Never a real disk, never the real box. The disk is 10 MB, so "2 GB of transcripts" is 2 MB here.
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, utimesSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, statSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { keep } from "../src/disk/run";
@@ -94,7 +94,8 @@ describe("the disk keeper on a made-up disk", () => {
     const stale = join(box, "archive", host, project, `${session}.jsonl`);
     mkdirSync(dirname(stale), { recursive: true });
     writeFileSync(stale, "z".repeat(1024 * 1024));
-    const t = (Date.now() - 10 * DAY) / 1000;
+    // The file's own time, not ten days ago worked out again: a second ticking over between the two made them differ, and the copy ran.
+    const t = statSync(a).mtime;
     utimesSync(stale, t, t);
     fillTo(78);
     const before = readFileSync(a, "utf8");

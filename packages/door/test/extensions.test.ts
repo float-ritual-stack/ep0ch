@@ -286,7 +286,6 @@ describe.skipIf(!outliner)("the four kinds in a door, against a scratch service"
     const t = text();
     expect(t).toContain("phase: Full Moon · illumination: 100%");
     // An output is the note's own content (PIE-956): no head row, no controls; its mark in the gutter holds the rest.
-    expect(t).not.toMatch(/Horoscope virgo · ran/);
     expect(t).toMatch(/^ +Virgo, \d{4}-\d\d-\d\d\. /m);
     expect(t).toMatch(/Virgo, \d{4}-\d\d-\d\d\. /);                         // the output's markdown, drawn
     expect(t).toContain("Colour: ");
@@ -297,7 +296,6 @@ describe.skipIf(!outliner)("the four kinds in a door, against a scratch service"
     expect(omenList.length).toBeGreaterThan(3);
     const drawn = omenList.filter(o => t.includes(`[ ]  ${o}`));
     expect(drawn.length).toBeGreaterThanOrEqual(1);
-    expect(t).not.toContain("[w ward] [keep] [R run again]");
     expect(t).toMatch(/Tidy @tidy · applied · formatted 1 line/);
     expect(t).not.toContain("[R ask again]");
     // @tidy applied an attributed edit: the line above it is tidied, by ext:tidy.

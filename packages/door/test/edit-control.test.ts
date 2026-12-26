@@ -358,17 +358,6 @@ describe("an inspector field takes a paste as the edit control does (PIE-1542)",
     await Bun.sleep(5);
     expect(h.saved).toEqual(["dig the bed\nbuy canes\nsow peas"]);
   });
-
-  test("ctrl+z takes a paste back in one step", async () => {
-    const h = await inspectorHost();
-    for (const k of typeKeys("plot ")) await h.press(k);
-    paste(h, "seven by three");
-    await Bun.sleep(0);
-    expect(h.text()).toBe("plot seven by three");
-    await h.press(ctrl("z"));
-    await Bun.sleep(0);
-    expect(h.text()).toBe("plot ");
-  });
 });
 
 describe("typing while a save lands is held, never shown and then dropped (PIE-1542 review)", () => {

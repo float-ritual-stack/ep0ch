@@ -178,6 +178,8 @@ describe.skipIf(!outliner)("action-contract pages execute against an outline", (
       if (page.name === "tile.collapse" && example.act.includes("dir=h")) await act("layout.move", { to: "reader", where: "down" }, "replies");
       if (page.name === "float.place") await act("tile.float", { on: true }, "activity");
       if (page.name === "tile.slide") await act("tile.dock", { on: true }, "tree");
+      // Something to take back: the example's screen is new, and an undo of nothing is refused.
+      if (page.name === "layout.undo") await act("tile.collapse", { on: true }, "activity");
       if (page.name === "tab.select") await act("layout.move", { to: "reader", where: "tabs" }, "activity");
       if (page.name === "tile.into" || (page.name === "tile.group" && example.act.includes("on=false"))) await act("tile.group", { with: "replies", name: "thread" }, "reader");
       if (page.name === "tile.drawer" && example.act.includes("on=false")) await act("tile.drawer", { on: true }, "activity");

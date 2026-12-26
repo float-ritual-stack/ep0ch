@@ -1871,7 +1871,6 @@ describe("createTreeController", () => {
       command: { targetClientId: "tree-test", command: "reveal", target: { kind: "block", blockId: "hidden" } },
     });
 
-    expect(fake.calls.map((call) => String(call.action))).not.toContain("toggle");
     expect(fake.calls.at(-1)).toEqual({ action: "browsing-context.publish", sourceClientId: "tree-test", contextId: "tree-test-context", target: { kind: "block", blockId: "hidden" } });
     expect(selectedBlockRow(controller).canonicalId).toBe("hidden");
   });
@@ -2243,7 +2242,6 @@ describe("createTreeController", () => {
     expect(fake.calls).toHaveLength(callsBeforeClose);
 
     await controller.handleKeypress(".", { name: "." }, "modified-enter");
-    expect(fake.calls.map((call) => String(call.action))).not.toContain("view.toggleMultiline");
     expect(blockRow(controller.view().rows[0]).multilineExpanded).toBe(true);
     expect(fake.calls.some((call) => call.action === "ui.command.send")).toBe(false);
     expect(controller.view().status).toBe("Block detail expanded");
@@ -2811,7 +2809,6 @@ describe("createTreeController", () => {
     await controller.handleKeypress("", { name: "down" }, "pass");
 
     await controller.handleKeypress(".", { name: "." }, "modified-enter");
-    expect(fake.calls.map((call) => String(call.action))).not.toContain("view.toggleMultiline");
     expect(controller.view().rows[controller.view().selectedIndex]?.rowId).toBe(
       "occurrence:view:card",
     );

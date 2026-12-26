@@ -335,13 +335,18 @@ export class ExtensionRegistry {
       return this.loading;
     }
     this.loading = (async () => {
-      do {
-        this.again = false;
-        this.passed = false;
-        await this.loadOnce();
-        this.passed = true;
-      } while (this.again);
-    })().finally(() => { this.loading = null; });
+      try {
+        do {
+          this.again = false;
+          this.passed = false;
+          await this.loadOnce();
+          this.passed = true;
+        } while (this.again);
+      } finally {
+        // In the same step as the last look at `again`: a reload asked for in between would join a pass that is over.
+        this.loading = null;
+      }
+    })();
     return this.loading;
   }
 

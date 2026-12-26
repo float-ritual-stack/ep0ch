@@ -5566,15 +5566,15 @@ export class NoteSurface {
   setFigureTab(f: FigureInfo, value: string, select: boolean, host: SurfaceHost) {
     this.figureUI.set(f.key, { ...this.figureUI.get(f.key), tab: value });
     f.tab = value;
-    if (select && this.inView()?.link?.figure?.figure === f.key) {
-      this.cur = `${figureElemBase({ figure: f.key, tab: value })}#0`; this.reveal = true;
-      // Another key in this input chunk must see the new tab's rows before the host paints.
-      const d = this.drawn, digest = this.digested;
-      withFigureBoard(host.ctx.board, () => host.redraw(), () => {
-        if (d) this.renderReading(d.w, d.h, host, null);
-        else if (this.digesting && digest) this.digest(digest.m, digest.w, host, digest.maxImageRows, digest.inset);
-      });
-    }
+    if (select && this.inView()?.link?.figure?.figure === f.key) { this.cur = `${figureElemBase({ figure: f.key, tab: value })}#0`; this.reveal = true; this.layAgain(host); }
+  }
+
+  /** Lays the note out now, for what can't wait for the host's paint: another key in this input chunk, a figure sized behind an undo. */
+  layAgain(host: SurfaceHost) {
+    const d = this.drawn, digest = this.digested;
+    withFigureBoard(host.ctx.board, () => host.redraw(), () => {
+      if (d) this.renderReading(d.w, d.h, host, null); else if (this.digesting && digest) this.digest(this.msg?.id === digest.m.id ? this.msg : digest.m, digest.w, host, digest.maxImageRows, digest.inset);
+    });
   }
 
   /** Draw figure `f` at density `d`. */

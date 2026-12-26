@@ -28,7 +28,8 @@ beforeAll(async () => {
   writeFileSync(join(dir, "bin/ep0ch"), `#!/bin/sh\nexec ${process.execPath} ${MAIN} "$@"\n`);
   for (const f of ["ssh", "ep0ch"]) chmodSync(join(dir, "bin", f), 0o755);
   writeFileSync(join(dir, "bin/tailscale"), `#!/bin/sh\ncat <<'JSON'\n${JSON.stringify({ Self: { DNSName: "desk.tail.test." }, Peer: { orchard: { DNSName: "orchard.tail.test." } } })}\nJSON\n`, { mode: 0o755 });
-  mkdirSync(join(here.outlines, ".remote"), { recursive: true });
+  // The door refuses folders others can read, and a runner's umask (022) leaves them readable: made private here.
+  mkdirSync(join(here.outlines, ".remote"), { recursive: true, mode: 0o700 });
   symlinkSync(far.sock, join(here.outlines, ".remote", "glasshouse.link.sock"));
   writeFileSync(join(here.outlines, ".remote", "glasshouse.link.json"), JSON.stringify({ up: true, pid: process.pid }));
 }, 40_000);
@@ -95,7 +96,7 @@ test("the home base: every action ⏎ on a row runs names ⏎ in its keys", () =
 describe.skipIf(!outliner)("the home base", () => {
   test.each(["darwin", "linux"])("a fresh %s machine: n and a name start its host, create the first outline and open it", async platform => {
     const home = join(dir, platform), work = join(home, "work");
-    for (const p of ["bin", "work", ".ssh"]) mkdirSync(join(home, p), { recursive: true });
+    for (const p of ["bin", "work", ".ssh"]) mkdirSync(join(home, p), { recursive: true, mode: 0o700 });
     writeFileSync(join(home, ".ssh/config"), "Host sleeping\n  HostName 192.0.2.20\n");
     writeFileSync(join(home, "bin/ssh"), `#!/bin/sh\nwhile [ ! -f '${home}/release-ssh' ]; do sleep 0.1; done\nexit 255\n`, { mode: 0o755 });
     writeFileSync(join(home, "platform.ts"), `Object.defineProperty(process, "platform", { value: ${JSON.stringify(platform)} });`);
@@ -140,7 +141,7 @@ describe.skipIf(!outliner)("the home base", () => {
   test.each(["darwin", "linux"])("an existing %s host for another folder: n keeps its unit and names a command that serves this scratch folder", async platform => {
     // The recovery command must remain visible even when the installed folder has a long name.
     const home = join(dir, `host-serving-a-different-folder-${platform}`), work = join(home, "work"), outlines = join(home, "scratch");
-    for (const p of ["work", "Library/LaunchAgents", ".config/systemd/user"]) mkdirSync(join(home, p), { recursive: true });
+    for (const p of ["work", "Library/LaunchAgents", ".config/systemd/user"]) mkdirSync(join(home, p), { recursive: true, mode: 0o700 });
     const unit = join(home, platform === "darwin" ? "Library/LaunchAgents/io.ep0ch.outliner-host.plist" : ".config/systemd/user/outliner-host.service");
     const original = platform === "darwin"
       ? `<plist><dict><key>ProgramArguments</key><array><string>${process.execPath}</string><string>${join(outliner!, "src/host-main.ts")}</string></array><key>EnvironmentVariables</key><dict><key>EP0CH_OUTLINES</key><string>${join(home, "outlines")}</string></dict></dict></plist>`
@@ -253,7 +254,7 @@ describe.skipIf(!outliner)("the home base", () => {
   }, 60_000);
 
   test("q quits: nothing is opened, made or written; refusals say why", async () => {
-    mkdirSync(join(dir, "work/attic"), { recursive: true });
+    mkdirSync(join(dir, "work/attic"), { recursive: true, mode: 0o700 });
     const h = new Home(join(dir, "work/attic"));
     try {
       await h.on(p => p.screen === "home base", "the home base");

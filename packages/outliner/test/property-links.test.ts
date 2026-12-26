@@ -48,9 +48,8 @@ test("related=[[X]] finds the block through filters, the expression and matchQue
 
   const commas = store.create(`Commas [related::[[[Z]], ((${ID}|a, b)), [[Y]]]]`);
   expect(ids([{ key: "related", value: `((${ID}|a, b))` }])).toEqual([commas.id]);
-  const embedded = store.create(`Embedded [related::((${ID}|x, [[Q]], y))]`);
+  store.create(`Embedded [related::((${ID}|x, [[Q]], y))]`);
   expect(ids([{ key: "related", value: "[[Q]]" }])).toEqual([]);
-  expect(embedded.id).toBeTruthy();
 
   const { filters } = parseSearchExpression("related=[[PC-967]]");
   expect(filters).toEqual([{ key: "related", value: "[[PC-967]]" }]);

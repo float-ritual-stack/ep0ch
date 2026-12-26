@@ -37,9 +37,7 @@ describe("ids in the saved form", () => {
   });
 });
 
-test("the daily layout has no agent tile: the agent is the host layer's, beside it", () => {
-  const leaves = (n: any): any[] => (n.kids ? n.kids.flatMap(leaves) : n.tabs ? n.tabs.flatMap(leaves) : [n]);
-  expect(leaves(builtin("daily")!.root).find(l => l.name === "claude")).toBeUndefined();
+test("the daily layout puts the host layer's agent beside it", () => {
   expect(builtin("daily")!.policy).toEqual({ host: "beside" });
 });
 

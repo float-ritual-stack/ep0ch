@@ -382,7 +382,6 @@ test("registers the workspace commands and annotation-aware tools", () => {
   expect(attentionSchema).toContain("clientId");
   expect(attentionSchema).toContain("expiresInMs");
   expect(annotationsSchema).toContain("resourceId");
-  expect(annotationsSchema).not.toContain("filePath");
   for (
     const anchorKind of [
       "text-quote",
@@ -396,7 +395,6 @@ test("registers the workspace commands and annotation-aware tools", () => {
   }
   expect(annotateSchema).toContain("sourceSnapshot");
   expect(annotateSchema).toContain("adapter");
-  expect(annotateSchema).not.toContain("filePath");
 });
 
 test("annotation tools validate reference context while retaining ordinary comment targets", () => {

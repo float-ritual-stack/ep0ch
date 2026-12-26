@@ -155,11 +155,10 @@ describe.skipIf(!outliner)("the tree's virtual branches, against a scratch outli
 
   test("a change in the outline updates the matches: a new chore appears, one that stops matching goes", async () => {
     await app.act({ action: "tree.depth", args: { id: n.hub.id, depth: "authored" }, as: "walker-7" });
-    const fresh = await board.createBlock(null, "Water the squash [type::chore]");
+    await board.createBlock(null, "Water the squash [type::chore]");
     await until(() => rows().some(r => r.text.includes("Water the squash")) || rows().some(r => r.role === "more"), "the new match or its page");
     const kale = (await board.get(n.kale.id))!;
     await board.update(kale.id, "Net the kale", kale.revision!);
     await until(() => !rows().some(r => r.text.includes("Net the kale") && r.match), "kale gone from the matches");
-    expect(fresh.id).toBeTruthy();
   }, 60_000);
 });

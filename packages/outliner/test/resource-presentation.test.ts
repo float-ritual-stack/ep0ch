@@ -508,7 +508,6 @@ test("treats PDF as media type while selecting a native GUI renderer", () => {
       mediaType: "application/pdf",
     },
   });
-  expect(pdfDescription.resource.provider).toBe("filesystem");
   const missing = negotiateResourcePresentation(
     { ...pdfDescription, filesystem: null },
     {

@@ -13,7 +13,6 @@ import { outliner, Scratch, SEEDED_SETUP_MS } from "./scratch";
 const plain = (s: string) => s.replace(/\x1b\[[\d;]*[A-Za-z]/g, "").replace(/[\u{100000}-\u{10FFFD}]/gu, "");
 
 test("a press is a key whole, or a click by where it landed; a release, a drag or the wheel is no press", () => {
-  expect(pressOf({ kind: "char", ch: "q" })).toBe(pressOf({ kind: "char", ch: "q" }));
   expect(pressOf({ kind: "char", ch: "q" })).not.toBe(pressOf({ kind: "char", ch: "x" }));
   expect(pressOf({ kind: "mouse", action: "down", button: 0, x: 3, y: 4 })).toBe("click:0:3,4");
   expect(pressOf({ kind: "mouse", action: "up", button: 0, x: 3, y: 4 })).toBeNull();

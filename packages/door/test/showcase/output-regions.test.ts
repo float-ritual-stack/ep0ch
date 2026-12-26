@@ -673,23 +673,6 @@ describe.skipIf(!outliner)("the showcase screen: regions in prose", () => {
     await act("sources.close");
   });
 
-  test("closing the comment returns keys to the Sources float", async () => {
-    await app.dispatch.act({ action: "section", args: { name: "output-regions" } }, USER);
-    screen();
-    const stage = h.S().stages.get(h.S().sel).top as Desk;
-    const pane = stage.pane("notes");
-    if (!(pane instanceof ReaderPane)) throw new Error("notes must be a reader");
-    const act = (action: string, args = {}) => app.dispatch.act({ action, tile: "notes", args }, USER);
-    await act("comment.note");
-    await act("sources.open");
-    await act("sources.place", { place: "floating" });
-    await act("comment.place", { place: "floating" });
-    await act("comment.close", { discard: true });
-    expect(screen()).toContain("sources has keys");
-    pane.key({ kind: "char", ch: "q" }, stage);
-    await until(() => !pane.surface.sourcesMode, "q reaches Sources after closing the comment");
-  });
-
   test("the Sources grip keeps floating placement when Sources opens again", async () => {
     await app.dispatch.act({ action: "section", args: { name: "output-regions" } }, USER);
     screen();

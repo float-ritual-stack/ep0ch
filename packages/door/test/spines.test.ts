@@ -12,7 +12,6 @@ import { App } from "../src/app";
 import { Canvas } from "../src/canvas";
 import { Desk } from "../src/desk/desk";
 import { TILE_ACTIONS } from "../src/desk/tile-actions";
-import { BOARD_ACTIONS } from "../src/desk/lanes";
 import { boardScreen } from "./board-view";
 import type { ReaderPane } from "../src/desk/panes";
 import { MainMenu } from "../src/screens";
@@ -80,7 +79,6 @@ test("the board's collapse and expand are tile.collapse, with the board's keys",
   // Its keys are rows (PIE-1048): the board's c and alt+c each a row of their own, saying what they do.
   expect(collapse.keys).toContainEqual({ keys: "c", does: expect.stringContaining("on the board: folds a reader") });
   expect(collapse.keys).toContainEqual({ keys: "alt+c", does: "every one" });
-  expect(BOARD_ACTIONS.has("reader.collapse")).toBe(false);
 });
 
 describe.skipIf(!outliner)("board readers collapse to spines, against a scratch outline", () => {

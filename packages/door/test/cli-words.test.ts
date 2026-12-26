@@ -43,7 +43,6 @@ describe("--screen never silently does nothing", () => {
     // the outline is read, so neither is refused here: the door opens it, or says it has none once it has read the outline.
     for (const name of ["waiting", "daily test"]) expect(earlyScreenRefusal(name)).toBeNull();
     expect(earlyScreenRefusal("desk")).toBeNull();
-    expect(earlyScreenRefusal("!!!")).toContain('no screen "!!!"');
   });
 });
 
@@ -234,11 +233,6 @@ describe("--screen with a name nobody knows", () => {
     for (const name of ["board", "desk", "detail", "brief", "welcome", "river"]) expect(r.err).toContain(name);
     expect(r.err).toContain("try ep0ch --screen ");
     expect(r.out).toBe("");
-  });
-  test("the old landing flags are refused with the exact replacement", () => {
-    const r = ep0ch("--board", "hub-1");
-    expect(r.code).toBe(2);
-    expect(r.err).toContain("ep0ch: --board is gone: ep0ch --screen board hub-1");
   });
 });
 

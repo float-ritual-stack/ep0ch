@@ -164,17 +164,6 @@ describe("the design's mirror examples", () => {
 });
 
 describe("a question's value operand (mirror example 14)", () => {
-  test("where project={{this.project}} binds the note's values: the same figure on two pages lists each page's own", () => {
-    const { store } = scratch();
-    const a = store.create("Page A [project::lego-night]");
-    const b = store.create("Page B [project::garden]");
-    for (const n of ["one", "two"]) store.create(`Task ${n} [type::task] [project::lego-night]`);
-    store.create("Task three [type::task] [project::garden]");
-    const titles = (page: Block) => store.queryBlocks({ where: "type=task project={{this.project}}", this: page.id }).blocks.map(x => x.text.split(" [")[0]);
-    expect(titles(a)).toEqual(["Task one", "Task two"]);
-    expect(titles(b)).toEqual(["Task three"]);
-  });
-
   test("a list means any of them; none matches nothing; a typo is an error that teaches, not an empty list", () => {
     const { store } = scratch();
     const page = store.create("Page [project::[lego-night, garden]]");

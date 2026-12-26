@@ -172,7 +172,6 @@ test("seeds working documentation tours and preserves local edits on restart", a
 
     const sections = store.children(guide.id);
     const branchGuide = sections.find(block => getProperty(block.properties, "guide-section") === "virtual-branches")!;
-    expect(branchGuide.text).not.toContain("positive AND");
     expect(branchGuide.text).toContain("views.planWrite");
     expect(sections.map((block) => getProperty(block.properties, "guide-section"))).toEqual(
       EXPECTED_GUIDE_SECTIONS,

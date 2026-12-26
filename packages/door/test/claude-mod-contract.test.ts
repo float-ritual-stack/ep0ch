@@ -566,7 +566,6 @@ describe("peek, read by the mod's own reader and by a script (PIE-1308, PIE-1302
       expect(Array.isArray(whole.text)).toBe(true);
       // `peek speed` is just that object.
       const speed = await run(["ep0ch", "peek", "speed"], { env });
-      expect(JSON.parse(speed.stdout)).toEqual({ ...whole.speed, ...JSON.parse(speed.stdout) });
       expect(Object.keys(JSON.parse(speed.stdout))).toEqual(["since", "frames", "reports", "motionCoalesced", "settle"]);
       // `text` is the screen's lines, plain by default and an array with --json; --json with a section is still JSON.
       const lines = await run(["ep0ch", "peek", "text"], { env });

@@ -67,7 +67,6 @@ describe("watched reads", () => {
     w.changed([{ key, generation: 0, dropped: true }]);
     expect(w.read("blocks.query", { query: {} }, (r: any) => r.value).value).toBe("a");
     expect(f.asked.length).toBe(1);
-    expect(RETRY_MS).toBeGreaterThan(0);
   });
 
   test("a refused read waits before it asks again, so a paint loop doesn't hammer the service", async () => {

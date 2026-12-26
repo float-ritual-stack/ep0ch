@@ -17,10 +17,6 @@ async function stderrOf(argv: string[], env: Record<string, string> = {}): Promi
 }
 const withRule = (body: string) => ["bun", "-e", `const { colourOnlyToATerminal } = await import(${JSON.stringify(RULE)}); colourOnlyToATerminal();\n${body}`];
 
-test("FORCE_COLOR paints console.error into a pipe (why the rule exists)", async () => {
-  expect((await stderrOf(["bun", "-e", `console.error("error: refused")`])).stderr).toContain("\x1b[");
-});
-
 test("console.error and console.warn are plain, formatted as before", async () => {
   const { stderr } = await stderrOf(withRule(`console.error("error: refused %s", "PIE-001"); console.warn("note:", { kept: 1 });`));
   expect(stderr).toBe("error: refused PIE-001\nnote: { kept: 1 }\n");

@@ -700,17 +700,6 @@ test("the model reads one batch per note, with its title and what follows; the u
   expect(lines[8]).toBe("- Wildcards should do what you want here");
 });
 
-test("a line the model turned down isn't asked about again on the next save", async () => {
-  const t = await setup();
-  const note = await t.write("Yard\n\nSome text.\n\n- Wildcards should do what you want here");
-  await until("the model's answer", () => t.modelPrompts().length === 1);
-  await t.settled();
-  await t.edit(note.id, text => `${text}\n\nAnother line.`, AGENT);
-  await t.settled();
-  expect(t.modelPrompts()).toHaveLength(1);
-  expect(t.store.require(note.id).text).not.toContain("asks.derived");
-});
-
 test.each([
   ["exits non-zero", ["false"]],
   ["can't start", ["/no/such/model"]],

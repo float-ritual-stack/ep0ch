@@ -301,7 +301,6 @@ describe.skipIf(!outliner)("the showcase screen: installable neat", () => {
       expect(await floating(made.tile)).toBe(true);
       said = await fromBar();
       expect(said).not.toMatch(/t-[0-9a-f]{8}|Error:/);
-      expect(made).toBeDefined();
     } finally { app.pop(); }
   }, 30_000);
 

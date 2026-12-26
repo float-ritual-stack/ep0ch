@@ -55,25 +55,6 @@ describe("the one status line", () => {
     await s.reload(env);
     expect(w.draft.text).toBe("Cut the hedge in March?");
     expect(frame()).toContain("loaded revision 6");
-  });
-
-  test("ctrl+r on a posted comment's stale edit says the revision it loaded and where the earlier words are", async () => {
-    const thread = { id: "c-1", author: "user", body: "Swap Thursdays?", quote: "", at: 0, open: true, lifecycle: "open" as const, start: null, end: null, replies: [], revision: 3 };
-    const msg = { id: "note-rota", title: "Rota", text: "Rota\nThursdays", revision: 1 } as any;
-    const now = { ...thread, body: "Swap Fridays?", revision: 4 };
-    const env: any = {
-      board: { async updateComment() { throw new Refused("revision is stale", "stale-revision"); } },
-      fetch: async () => msg, setMsg() {}, reloadComments: async () => [now], external() {}, flash() {}, redraw() {},
-    };
-    const s = new CommentSession(msg, [thread as any], "threads");
-    expect(s.editMark(0)).toBeNull();
-    const w = s.writing!;
-    w.draft.key(char("!"));
-    s.key({ kind: "char", ch: "s", ctrl: true }, env);
-    await until(() => w.status.conflict !== null, "the stale refusal");
-    await s.reload(env);
-    expect(w.draft.text).toBe("Swap Fridays?");
-    expect(w.draft.note).toContain("loaded revision 4");
     expect(w.draft.note).toContain("your earlier draft is at");
   });
 

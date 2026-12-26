@@ -35,11 +35,6 @@ describe.skipIf(!outliner)("the showcase screen: lists: trash, links, tags, thre
     await app.act({ action: "section", args: { name: "links-rows" }, as: "test-agent" });
     // The three columns fill in on their own reads: wait for all of them, not the first.
     await until(() => ["Carry the trestle", "Two lines", "Truncate", "garden", "…"].every(t => screen().includes(t)), "the row limit exhibit, all three columns");
-    const shown = screen();
-    expect(shown).toContain("Two lines");
-    expect(shown).toContain("Truncate");
-    expect(shown).toContain("garden");
-    expect(shown).toContain("…");
   });
 
   test("inline lists: act selects a result beyond the first box of the 60-row demo", async () => {

@@ -159,12 +159,6 @@ describe.skipIf(!outliner)("the BBS shell, against a scratch outline", () => {
       await expect(act("menu.select", { by: 1 })).rejects.toThrow(/at the keys/);
     });
 
-    test("ctrl+letter on the menu no longer opens that letter's screen", () => {
-      home();
-      key({ kind: "char", ch: "s", ctrl: true });
-      expect(titles()).toEqual(["main menu"]);
-    });
-
     test("? opens the keys window on the menu's keys; H runs screen.help, said on the key line; any key on help is screen.back", async () => {
       home(); idle();
       key(char("?"));

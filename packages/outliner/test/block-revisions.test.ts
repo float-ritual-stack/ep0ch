@@ -60,16 +60,6 @@ test(`the newest ${REVISIONS_KEEP} texts are kept, counted by text kept, not by 
   store.close();
 });
 
-test(`the newest ${REVISIONS_KEEP} are kept`, () => {
-  const store = new OutlinerStore(join(root(), "outliner.sqlite"));
-  let b = store.create("count 0");
-  for (let i = 1; i <= REVISIONS_KEEP + 5; i++) b = store.update(b.id, `count ${i}`, b.revision);
-  const list = store.revisions(b.id).revisions;
-  expect(list.length).toBe(REVISIONS_KEEP + 1);
-  expect(list.at(-1)!.revision).toBe(b.revision - REVISIONS_KEEP);
-  store.close();
-});
-
 test("through the service: block.revisions lists them, and with revision= answers that one's text", async () => {
   const dir = root();
   const store = new OutlinerStore(join(dir, "outliner.sqlite"));

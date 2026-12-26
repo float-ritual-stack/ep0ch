@@ -16,7 +16,7 @@ import { MainMenu } from "../src/screens";
 import { SocketBoard, type Actor } from "../src/socket";
 import { NoteSurface, type SurfaceHost } from "../src/surface/note";
 import { cellsOf, copyOnSelect, Gesture, lineAt, osc52, paintRange, rowsOf, Selection, SELECT_BG } from "../src/surface/selection";
-import { TOAST_MS, withToast } from "../src/app";
+import { withToast } from "../src/app";
 import { tailFrom } from "../src/style";
 import type { Key } from "../src/term";
 import { outliner, Scratch, until } from "./scratch";
@@ -96,7 +96,6 @@ describe("the selection model", () => {
     expect(row).toEndWith(" xxxxxxxxxxxxxx");
     expect(out.filter((l, i) => l !== lines[i])).toHaveLength(1);
     expect(tailFrom("\x1b[31mab\x1b[32mcd", 3)).toBe("\x1b[32md");  // the colour in effect at the cut, set again (its state, not its history)
-    expect(TOAST_MS).toBeGreaterThan(500);
   });
 });
 

@@ -68,7 +68,6 @@ describe("only the overlay answers the pointer (PIE-1407)", () => {
     const o = new Overflow();
     o.draw(lines, 80, 0);
     o.hover(12, 0);
-    expect(o.draw(lines, 80, 0).lines[0]).toBe(o.draw(lines, 80, 0).lines[0]);
     const plainOver = new Overflow();
     expect(plainOver.draw(lines, 80, 0).lines[0]).toBe(o.draw(lines, 80, 0).lines[0]);
   });

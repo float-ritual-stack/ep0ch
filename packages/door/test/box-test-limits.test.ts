@@ -204,7 +204,10 @@ describe("scripts/box-test limits", () => {
     await until("its daemon", () => r.daemons().length > 0);
     const dir = runDirOf(r.daemons()[0]!);
     // The stand-in's session process is the one named sshd-session of this run; killing it is the connection dropping.
-    const session = Number(Bun.spawnSync(["pgrep", "sshd-session"]).stdout.toString().split("\n").find(pid => pid && readFileSync(`/proc/${pid}/environ`, "utf8").includes("FIX_TAG=e1")));
+    const session = Number(Bun.spawnSync(["pgrep", "sshd-session"]).stdout.toString().split("\n").find(pid => {
+      // Another test's session can end between the list and the read.
+      try { return pid && readFileSync(`/proc/${pid}/environ`, "utf8").includes("FIX_TAG=e1"); } catch { return false; }
+    }));
     expect(session).toBeGreaterThan(1);
     process.kill(session, "SIGKILL");
     await until("the daemon to die", () => r.daemons().every(pid => !alive(pid)), 120_000);
@@ -213,7 +216,7 @@ describe("scripts/box-test limits", () => {
   }, 360_000);
 
   test("the timeout stops the run, exit 124, nothing left", async () => {
-    const r = box(worktree("wt-f"), "f1", [], { EP0CH_BOX_MAX: "90" });
+    const r = box(worktree("wt-f"), "f1", [], { EP0CH_BOX_MAX: "30" });
     await until("the run to start", r.started);
     await until("its daemon", () => r.daemons().length > 0);
     const dir = runDirOf(r.daemons()[0]!);

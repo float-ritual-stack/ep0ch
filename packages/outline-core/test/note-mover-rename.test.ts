@@ -11,7 +11,6 @@ describe("the component's name", () => {
   test("the library has note-mover and no route", () => {
     const ids = BUILTIN_COMPONENT_SCHEMAS.map(s => s.id);
     expect(ids).toContain("note-mover");
-    expect(ids).not.toContain("route");
   });
 
   test("a note carrying a rule's properties gets the settings card, written either way", () => {

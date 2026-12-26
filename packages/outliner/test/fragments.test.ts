@@ -336,6 +336,5 @@ test("a front-matter property line takes no anchor (it would become part of its 
   const text = ["Sowing notes [type::note]", "- re:: whether to sow early", "", "Sow the beans in May."].join("\n");
   expect(() => ensureFragmentAnchor(text, 1)).toThrow(/front-matter property/);
   expect(() => ensureFragmentAnchor(["Sowing notes", "- [re::whether to sow early]", "", "Body."].join("\n"), 1)).toThrow(/front-matter property/);
-  expect(() => ensureFragmentAnchor(["Sowing notes", "- [re::whether to sow early]", "", "Body."].join("\n"), 1)).toThrow(/front-matter property/);
   expect(ensureFragmentAnchor(text, 3)).toMatchObject({ created: true });
 });

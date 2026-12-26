@@ -1,13 +1,17 @@
 // Every test service reads extensions only from folders a test gives it: never the owner's real
 // ~/.config/pi-herdr-outliner/extensions (its code and secrets). A test that wants a user folder sets
 // OUTLINER_EXTENSIONS_DIR itself.
-import { afterEach } from "bun:test";
+import { afterEach, setDefaultTimeout } from "bun:test";
 import { existsSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import "../../../scripts/fake-ssh-owner";
 import "../../../scripts/host-free-guard";
 import { runTestCleanups } from "./test-cleanups";
+
+// As the door's preload does, 30 s and not Bun's 5: with several files at once (--parallel) a test whose waits all held
+// ran past 5 s, and a timeout takes its file's service with it, so the tests after it fail too.
+setDefaultTimeout(30_000);
 
 // A preload's hook runs after every test of every file: the shared helpers' cleanups (test/test-cleanups.ts).
 afterEach(runTestCleanups);

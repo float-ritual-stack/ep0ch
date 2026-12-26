@@ -209,11 +209,7 @@ test('a component block ends a paragraph or list item it follows without a blank
   expect(documentFolds('Title\n---\n::graph-stat\n---\n::\n\nend').filter(fold => fold.structure === 'heading').length).toBe(1);
 });
 
-test('a "::" mid-line keeps every source span', () => {
-  for (const text of ['a::b c\nmore', ' ::foo bar\ntext', 'x\n::graph-stat\n::']) {
-    expect(markdownSourceTokens(text).length).toBeGreaterThan(0);
-  }
-  // Four spaces is code, not a component.
+test('a "::" four spaces in is code, not a component', () => {
   expect(markdownSourceTokens('    ::graph-stat\n    ---\n    ::').map(node => node.token.type)).toEqual(['code']);
 });
 

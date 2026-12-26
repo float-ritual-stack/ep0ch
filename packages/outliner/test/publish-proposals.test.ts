@@ -20,7 +20,7 @@ let store: OutlinerStore;
 let server: OutlinerServer;
 let client: OutlinerClient;
 let publisher: Publisher;
-let plan: Block, proposal: Block, delivery: Block, notes: Block;
+let plan: Block, proposal: Block;
 let payload = "";
 
 beforeAll(async () => {
@@ -32,7 +32,7 @@ beforeAll(async () => {
   client = new OutlinerClient(paths.socket, 15_000);
 
   plan = store.create("Bean trellis [type::roadmap-item] [work-id::GDN-7] [work-stage::doing]\nTie the runner beans in by June.", null, "user");
-  notes = store.create("Trellis sketch\nSix canes, string at the top.", plan.id, "user");
+  store.create("Trellis sketch\nSix canes, string at the top.", plan.id, "user");
   const patch: DraftProposal = {
     version: 1,
     edits: [{ blockId: plan.id, revision: plan.revision, patches: [{ observed: "by June", replacement: "by the first week of June" }] }],
@@ -42,7 +42,7 @@ beforeAll(async () => {
   const text = withProposalStatus(proposalText(patch, () => "Bean trellis"), "applied");
   payload = /\[draft-patch::([A-Za-z0-9_-]+)\]/.exec(text)![1]!;
   proposal = store.create(text, plan.id, "agent");
-  delivery = store.ensureDelivery({ taskBlockId: plan.id, deliveryKey: "GDN-7/trellis", repository: "garden/beds", baseBranch: "main", workBranch: "feat/trellis" }).delivery;
+  store.ensureDelivery({ taskBlockId: plan.id, deliveryKey: "GDN-7/trellis", repository: "garden/beds", baseBranch: "main", workBranch: "feat/trellis" });
 
   publisher = new Publisher({ client, basePath: "/pub", publicUrl: "/share" });
   await publisher.start();
@@ -77,7 +77,6 @@ test("a note's inside list folds an applied proposal and a delivery into one lin
   expect(changes).not.toContain("::");
   expect(changes).not.toContain("proposal-status");
   expect(inside).toMatch(/<h2>Inside <span class="dim">1 · 2 changes<\/span><\/h2>/);
-  expect(notes.id).toBeTruthy();
 });
 
 test("a proposal's own page is its diff, with no base64", async () => {
@@ -87,7 +86,6 @@ test("a proposal's own page is its diff, with no base64", async () => {
   expect(html).toContain("by the first week of June");
   const markdown = await page(`/pub/p/${proposal.id}?view=md`, "text/markdown");
   expect(markdown).not.toContain(payload.slice(0, 24));
-  expect(delivery.id).toBeTruthy();
 });
 
 test("the whole subtree on one page (?view=full, and its Markdown) never prints the patch either", async () => {

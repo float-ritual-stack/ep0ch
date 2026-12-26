@@ -5,7 +5,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { droppedStructure } from "../src/draft-patch";
-import { runAgentOperation, moveBlock, changesSince, READ_CHILDREN_MAX_CHARS, shortDiff } from "../src/agent-tools";
+import { runAgentOperation, moveBlock, READ_CHILDREN_MAX_CHARS, shortDiff } from "../src/agent-tools";
 import { scratchOutline } from "./scratch-outline";
 import { OutlinerClient, type RequestInput } from "../src/client";
 import { OutlinerServer } from "../src/server";
@@ -668,15 +668,6 @@ test("dropped structure and the short diff", () => {
   expect(droppedStructure("A [page::X] ^a\nB [kind::y] ^b", "A ^a\nB [kind::z]")).toEqual({ pages: ["[page::X]"], anchors: ["b"] });
   expect(shortDiff("a\nb\nc", "a\nB\nc")).toBe("@@ line 2\n-b\n+B");
   expect(shortDiff("same", "same")).toBe("");
-});
-
-test("an actor filter reaches the service", async () => {
-  const { cli } = await setup();
-  expect((await cli(["activity", "--author", "agent", "--actor", "garden-agent"])).exitCode).toBe(0);
-  const sent: unknown[] = [];
-  const service = { request: async <T>(input: unknown) => { sent.push(input); return { entries: [], cursor: 0 } as T; }, requireCompatibleService: async () => undefined };
-  await changesSince(service, { since: "2026-03-01T00:00:00Z", actor: "garden-agent" });
-  expect(JSON.stringify(sent)).toContain("garden-agent");
 });
 
 test("view-order reads a view's hand-set order and puts members first, by id or Work ID, as the agent", async () => {

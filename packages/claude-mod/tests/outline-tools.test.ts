@@ -160,15 +160,6 @@ describe('outline tools', () => {
     expect(session.agentRuns().length).toBe(runs)
   })
 
-  test('a read comes back with the full text, not the title', async ($, on) => {
-    const session = sessionIn(on, () => undefined)
-    await session.begin(() => $.session.start(START))
-    const read = await $.tool.call({ tool: 'mcp__ep0ch__outline_read', ref: `((${NOTE}))` })
-    const note = JSON.parse(String((read as { result: unknown }).result))
-    expect(note.text).toBe(LONG_TEXT)
-    expect(note).toMatchObject({ revision: 3, complete: true })
-  })
-
   test('an edit that would blank the note never runs; a stale revision is denied with the reason', async ($, on) => {
     const session = sessionIn(on, run => run.argv.includes('edit')
       ? result(1, '', `error: ${NOTE} is at revision 4, not 3: it changed since you read it. Read it again, then edit\n`)

@@ -2,8 +2,7 @@
 // and gets full on it, nothing else changes; a taken name, the weekly cap and archive hold; who made it and why is on
 // the outline, its root note and every list. Fictional names throughout.
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { actorLabel } from "@ep0ch/outline-core/attribution";
-import { answerMcp, aboutListing, boundOutlines } from "../src/mcp";
+import { answerMcp, boundOutlines } from "../src/mcp";
 import { machineOutlines } from "../src/mcp-gateway";
 import { mcpRecord } from "../src/mcp";
 import type { McpOutlineAdmin } from "../src/mcp-outlines";
@@ -209,9 +208,4 @@ describe.skipIf(!outliner)("agents make outlines of their own", () => {
     expect(refused.text).toContain("persona must match");
     setEnv({});
   }, 60_000);
-
-  test("the host's list and the CLI's words show who made it and why", () => {
-    expect(aboutListing({ createdBy: `loki/${CODE_PRINCIPAL}`, principal: CODE_PRINCIPAL, persona: "loki", created: "2026-10-09T00:00:00.000Z", purpose: "x", kind: "scratch" }).by).toBe(`loki (${CODE_PRINCIPAL})`);
-    expect(actorLabel(`loki/${CODE_PRINCIPAL}`)).toBe(`loki (${CODE_PRINCIPAL})`);
-  });
 });

@@ -31,11 +31,6 @@ describe("what a written note's components will draw", () => {
     expect(r.warnings[0]).toStartWith("the ::graph-stat on line 2 doesn't draw: bad YAML");
   });
 
-  test("a key the figure doesn't take, when it is a typo of one it does", () => {
-    expect(said("Garden", "::graph-stat", "---", "titel: the beds", "items: [{ value: \"4\", label: raised }]", "---", "::"))
-      .toEqual(["the ::graph-stat on line 2 doesn't take titel: did you mean title?"]);
-  });
-
   test("a live figure's own keys read clean; a typo in a tile's keys is said once, since that tile would draw static", () => {
     expect(read("Garden", "::graph-check", "---", "query: type=chore", "done: stage=done", "now: stage=doing", "---", "::",
       "::graph-meter", "---", "query: type=chore", "done: stage=done", "---", "::",

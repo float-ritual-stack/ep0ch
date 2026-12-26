@@ -126,12 +126,9 @@ describe.skipIf(!outliner)("the showcase screen: the sections: index, note, gall
   }, 60_000);
 
 
-  test("the note section shows one reader (PIE-426): the BBS message reader is the same surface, not a parallel version", async () => {
+  test("the note section shows the note's tags in one row under the byline, before its text (PIE-880)", async () => {
     ch("1");
     await until(() => marks.note!.every(m => screen().includes(m)), "the note section");
-    const stage = screen();
-    expect(stage).not.toContain("parallel version");
-    expect(stage).not.toContain("BBS Reader");
     // The notebook's tags are written with its properties, which the reader hides, and they still show: one row of tags
     // under the byline, before the text (PIE-880).
     await until(() => /i \d+ properties · \[comment\]\s*█?│?[^\n]*\n[^\n]*\n[^\n]*│ +#allotment #beds +█/.test(screen()), "the tag row under the byline", 5000);

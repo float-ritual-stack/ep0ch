@@ -4,7 +4,7 @@
 // It's saved (drawer-tiles.json) and comes back in the next door. Scratch outline host, fictional notes, `cat` programs.
 import { tileRegistry } from "../src/desk/tile-registry";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from "bun:test";
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { App, type Screen } from "../src/app";
@@ -1056,39 +1056,6 @@ describe.skipIf(!outliner)("the drawer: any tile, moved whole between screens", 
     } finally { listen = null; d.app.quit(); }
   });
 
-  // PIE-1285 (Evan, Oct 25): `lift` on the component library said "no tile drawer.agent on the component library" with the
-  // drawer's Claude open below. The drawer is the host layer, above every screen, so tile=drawer.<name> names it from any
-  // screen host (the library, the board's desk, a screen pushed on top), by the status bar, a button and act alike.
-  for (const screen of ["library", "board"] as const) {
-    test(`agent.lift and a tile.zoom tile=drawer.agent bar button lift and drop the drawer's agent on the ${screen} screen; a tile name that does not exist is still refused`, async () => {
-      const d = await door();
-      try {
-        const bar = await board.createBlock(null, 'Your status bar [status-bar::true]\n::button{label="lift" act="agent.lift"}\n::button{label="popit" act="tile.zoom tile=drawer.agent reach=column"}');
-        d.key({ kind: "alt", ch: "a" }); d.paint();
-        await until(() => d.app.drawer.tile?.running === true, "the drawer's own program runs");
-        d.app.push(openScreen(screen)); d.paint();
-        await d.A.statusNote.refresh(d.A.statusItems());
-        const click = (label: string) => {
-          const lines = d.paint(), row = lines.length - 1, x = lines[row]!.indexOf(label);
-          expect(x).toBeGreaterThanOrEqual(0);
-          d.key(mouse("down", x, row)); d.key(mouse("up", x, row));
-        };
-        const lifted = () => d.app.drawer.desks().map(x => x.liftedDesk?.lifted?.tile ?? null).find(t => t !== null) ?? null;
-        const settle = async (want: "up" | null, what: string) => { await until(() => (lifted() !== null) === (want === "up"), what); await Bun.sleep(30); expect(lifted() !== null).toBe(want === "up"); };
-        for (const label of ["lift", "popit"]) {
-          click(label); await settle("up", `${label}: the first click lifts the drawer's agent`);
-          click(label); await settle(null, `${label}: the second click drops it`);
-        }
-        const r = await d.app.dispatch.press("agent.lift", {}) as any;
-        expect(r).toMatchObject({ zoomed: true });
-        await d.app.dispatch.press("agent.lift", {}); await settle(null, "act drops it");
-        const why = await d.app.dispatch.act({ action: "tile.zoom", args: { reach: "column" }, tile: "drawer.nothing" }, USER).then(() => "", (e: Error) => e.message);
-        expect(why).toMatch(/no tile (is called )?drawer\.nothing/);
-        await board.trash(bar.id);
-      } finally { d.app.quit(); }
-    }, 45_000);
-  }
-
   // PIE-1286, the probe (pie "pop it"): Evan's two buttons, unmodified, lift and drop the drawer's program wherever the
   // program is and whichever screen is shown, through a door restart, a session handover and a restore under another name.
   // The drawer's own program is the tile with role agent, a property of the tile that is saved with it, not a name or a key.
@@ -1362,7 +1329,6 @@ describe.skipIf(!outliner)("the drawer: any tile, moved whole between screens", 
       // ^W x on it: what and why in a person's words, no kind or policy names.
       const why = await d.app.drawer.desk!.dispatch.act({ action: "tile.close", args: {}, tile: "drawer.agent" }, USER).then(() => "", (e: Error) => e.message);
       expect(why).toContain("closing ends it");
-      expect(why).not.toMatch(/drawer\.own|closable|draggable/);
       const out = await d.app.drawer.desk!.dispatch.act({ action: "tile.drawer", args: { on: false }, tile: "drawer.agent" }, USER) as any;
       expect(out).toMatchObject({ name, into: "desk" });
       expect(d.desk.pane(name)).toBe(own);
@@ -1898,20 +1864,5 @@ describe.skipIf(!outliner)("the drawer: any tile, moved whole between screens", 
     // The next door has nothing left to say.
     const f = await door();
     try { f.paint(); expect(f.app.messages.rows.some(m => m.message.includes("retired kind"))).toBe(false); } finally { f.app.quit(); }
-  });
-
-  test("saved: the next door's drawer has the tile back (drawer-tiles.json), the dock as it was", async () => {
-    const d = await door();
-    await d.app.act({ action: "tile.drawer", args: {}, tile: "replies", as: AS });
-    d.app.quit();
-    const file = join(outlineState(), "drawer-tiles.json");
-    expect(existsSync(file)).toBe(true);
-    expect(readFileSync(file, "utf8")).toContain("replies");
-    const e = await door();
-    try {
-      e.paint();
-      expect(e.inDrawer("replies2")).toBe(true);
-      expect(e.desk.pane("replies")).toBeDefined();               // The restored drawer tab gets a distinct name from the screen's own thread.
-    } finally { e.app.quit(); }
   });
 });

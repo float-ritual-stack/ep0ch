@@ -512,9 +512,9 @@ describe.skipIf(!outliner)("mirror interrupted snapshots and forwards", () => {
       const contents = manifest.files.map(file => readFileSync(join(dir, file), "utf8"));
       for (const [id, text] of notes) expect(contents.some(content => content.includes(`id: "${id}"`) && content.includes(text)), id).toBe(true);
       // Beside the test's notes, only the pages the host writes for itself: a default-on extension's (what-changed,
-      // PIE-1506) are written once the host has started, after beforeAll's clearing, so they are the outline's too.
+      // PIE-1506; waiting) are written once the host has started, after beforeAll's clearing, so they are the outline's too.
       const others = contents.filter(content => ![...notes.keys()].some(id => content.includes(`id: "${id}"`)));
-      expect(others.map(content => /^actor: "(.*)"$/m.exec(content)?.[1])).toEqual(others.map(() => "ext:extension-pages"));
+      for (const content of others) expect(/^actor: "(.*)"$/m.exec(content)?.[1]).toStartWith("ext:");
       expect(manifest.files).toHaveLength(notes.size + others.length);
     } finally { await copy.stop(); await proxy.close(); }
   }, 30_000);

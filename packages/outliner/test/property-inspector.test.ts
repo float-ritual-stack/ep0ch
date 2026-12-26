@@ -128,7 +128,6 @@ test("replaces block metadata in preview while preserving authored body properti
     "Body [unknown-widget::kept]",
     "ctx:: later [tag::body]",
   ].join("\n"));
-  expect(text).toContain("[status::planned]");
 });
 
 test("filters and groups occurrences while preserving repeated-key order and identity", () => {

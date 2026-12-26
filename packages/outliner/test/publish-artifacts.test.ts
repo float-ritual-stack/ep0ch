@@ -745,7 +745,7 @@ test("artifact file refusals name the host, supported kinds and the one thing to
   // Root reads a mode-0 file anyway (a cloud sandbox runs tests as root): there, only the missing file can be refused.
   if (process.getuid?.() !== 0) await expect(show(unreadable)).rejects.toThrow(`Can't read ${unreadable} on garden-host (EACCES)`);
   await expect(show(missing)).rejects.toThrow(`${missing} isn't on garden-host`);
-  for (const file of [unreadable, missing]) await expect(show(file)).rejects.not.toThrow(/artifact put|--machine|EP0CH_SOCKET/);
+  for (const file of process.getuid?.() === 0 ? [missing] : [unreadable, missing]) await expect(show(file)).rejects.not.toThrow(/artifact put|--machine|EP0CH_SOCKET/);
   // A folder runs whole (PIE-1644): an empty one, or one with no page to open, says so.
   await expect(show(folder)).rejects.toThrow(`${folder} is an empty folder`);
   write("entry/notes.txt", "a"); write("entry/more.txt", "b");
