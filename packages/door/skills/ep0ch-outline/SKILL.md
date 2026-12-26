@@ -646,7 +646,7 @@ See [[callouts-to-figures]] in pie for the worked before/after example above.
   `callout.type n= to=<type>` rewrites the type. Both are an attributed edit of one line, revision-checked, refused
   under a draft the person has open; `callout.undo` takes yours back.
 
-**Images and video** (PIE-532; the reference, grammar to where it draws, is the door's `docs/IMAGE-LINES.md`). A line that is only the image, after an
+**Images and video** (PIE-532). A line that is only the image, after an
 optional list mark, with its layout as properties beside it: `[img::path]` (or `[video::path]`), then any of
 `[size::40%]` (its width: cells, a share of the reader, or `full`), `[height::12]` (rows; the aspect is kept),
 `[align::left|center|right]`, `[alt::what it shows]` and `[layout::hero]`, the note's **header**: drawn above the

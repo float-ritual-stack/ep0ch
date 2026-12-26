@@ -78,7 +78,7 @@ function current(): Facts {
  * PATH still the old ep0ch-door checkout's link.
  */
 function float2(): Facts {
-  const home = "/home/evan", repo = `${home}/projects/ep0ch`;
+  const home = "/home/wren", repo = `${home}/projects/ep0ch`;
   const f = current();
   const unit: HostUnit = { kind: "systemd", path: `${home}/.config/systemd/user/outliner-host.service`, name: "outliner-host.service",
     program: `${home}/projects/pi-herdr-outliner/src/host-main.ts`, outlines: `${home}/outlines`, stale: ["OUTLINER_STATE_DIR", "OUTLINER_DEFAULT_OUTLINE"],
@@ -191,13 +191,13 @@ describe("the plan", () => {
 
   test("float-2 after the move: the unit is the person's to change (install never edits it), and the old ep0ch link is pointed here", () => {
     const f = float2();
-    const plan = buildPlan(f, opts({ backupDir: "/home/evan/backups/ep0ch" }));
+    const plan = buildPlan(f, opts({ backupDir: "/home/wren/backups/ep0ch" }));
     expect(plan.steps.map(s => `${s.id}:${s.status}`)).toEqual(expect.arrayContaining(["backup:do", "repo:skip", "plugin:skip", "link:do", "host:manual", "session:skip"]));
-    expect(plan.steps[0]!.backups!.map(b => `${b.path} → ${b.dest}`)).toEqual(["/home/evan/outlines/pie.sqlite → /home/evan/backups/ep0ch/20260314T092653Z/pie.sqlite"]);
-    expect(plan.steps[2]!.why).toBe("linked to /home/evan/projects/ep0ch/packages/outliner: updated with the ep0ch checkout");
-    expect(plan.steps[3]!.commands).toEqual(["ln -sfn /home/evan/projects/ep0ch/packages/door/src/main.ts /home/evan/.local/bin/ep0ch"]);
+    expect(plan.steps[0]!.backups!.map(b => `${b.path} → ${b.dest}`)).toEqual(["/home/wren/outlines/pie.sqlite → /home/wren/backups/ep0ch/20260314T092653Z/pie.sqlite"]);
+    expect(plan.steps[2]!.why).toBe("linked to /home/wren/projects/ep0ch/packages/outliner: updated with the ep0ch checkout");
+    expect(plan.steps[3]!.commands).toEqual(["ln -sfn /home/wren/projects/ep0ch/packages/door/src/main.ts /home/wren/.local/bin/ep0ch"]);
     const change = unitChanges(f)!;
-    expect(change).toContain("ExecStart=<bun> /home/evan/projects/ep0ch/packages/outliner/src/host-main.ts and WorkingDirectory=/home/evan/projects/ep0ch/packages/outliner");
+    expect(change).toContain("ExecStart=<bun> /home/wren/projects/ep0ch/packages/outliner/src/host-main.ts and WorkingDirectory=/home/wren/projects/ep0ch/packages/outliner");
     expect(change).toContain("drop OUTLINER_STATE_DIR");
     expect(change).toContain("drop OUTLINER_DEFAULT_OUTLINE");
     expect(change).toEndWith("then systemctl --user daemon-reload && systemctl --user restart outliner-host.service");
@@ -206,9 +206,9 @@ describe("the plan", () => {
 
   test("a plugin linked to the old checkout, or managed from the old repo: relinked by the person, with the commands", () => {
     const f = float2();
-    f.plugin = { ...f.plugin!, root: "/home/evan/projects/pi-herdr-outliner" };
+    f.plugin = { ...f.plugin!, root: "/home/wren/projects/pi-herdr-outliner" };
     expect(buildPlan(f, opts()).steps[2]).toMatchObject({ status: "manual",
-      commands: ["herdr plugin unlink float.pi-outliner", "herdr plugin link /home/evan/projects/ep0ch/packages/outliner --enabled"] });
+      commands: ["herdr plugin unlink float.pi-outliner", "herdr plugin link /home/wren/projects/ep0ch/packages/outliner --enabled"] });
     const old = laptop({ plugin: { ...laptop().plugin!, source: { owner: "float-ritual-stack", repo: "pi-herdr-outliner", ref: "main", commit: "239aaaa0000" } } });
     const step = buildPlan(old, opts()).steps[2]!;
     expect(step.status).toBe("manual");
@@ -293,7 +293,7 @@ describe("the plan", () => {
   });
 
   test("no unit for the host: install offers to create and start it", () => {
-    const f = { ...float2(), host: host({ folder: "/home/evan/outlines", socket: "/home/evan/outlines/.host/host.sock", running: false, outlines: [], unit: null }) };
+    const f = { ...float2(), host: host({ folder: "/home/wren/outlines", socket: "/home/wren/outlines/.host/host.sock", running: false, outlines: [], unit: null }) };
     expect(hostStep(f, false)).toMatchObject({ status: "do", title: "Install and start the outline host" });
   });
 });
@@ -465,7 +465,7 @@ describe("the outline host under launchd (the Mac) or systemd", () => {
   });
 
   test("a unit whose job runs but doesn't answer is restarted, never started (a start would do nothing, and install waited on it)", () => {
-    const sd: HostUnit = { ...launchd, kind: "systemd", path: "/home/evan/.config/systemd/user/outliner-host.service", name: "outliner-host.service", state: { active: true, pid: 77, detail: "systemd: active (running), pid 77" } };
+    const sd: HostUnit = { ...launchd, kind: "systemd", path: "/home/wren/.config/systemd/user/outliner-host.service", name: "outliner-host.service", state: { active: true, pid: 77, detail: "systemd: active (running), pid 77" } };
     const hung = mac({ running: false, outlines: [], unit: sd });
     expect(hostStep(hung, false)).toMatchObject({ status: "do", title: "Restart the outline host on the new code", why: expect.stringContaining("runs (pid 77) but nothing answers"), commands: ["systemctl --user restart outliner-host.service"] });
     expect(hostVerb(hung)).toBe("restart");
@@ -509,8 +509,8 @@ describe("the outline host under launchd (the Mac) or systemd", () => {
 
 describe("the remote MCP gateway's unit (ep0ch mcp serve --http)", () => {
   const gw = (o: Partial<McpFacts> = {}): McpFacts => ({
-    unit: { kind: "systemd", path: "/home/evan/.config/systemd/user/ep0ch-mcp.service", name: "ep0ch-mcp.service", state: { active: true, pid: 91, detail: "systemd: active (running), pid 91" } },
-    door: "/home/evan/projects/ep0ch/packages/door", startedAt: 1_800_000_000, runs: "1111111aaaa", behind: false, ...o,
+    unit: { kind: "systemd", path: "/home/wren/.config/systemd/user/ep0ch-mcp.service", name: "ep0ch-mcp.service", state: { active: true, pid: 91, detail: "systemd: active (running), pid 91" } },
+    door: "/home/wren/projects/ep0ch/packages/door", startedAt: 1_800_000_000, runs: "1111111aaaa", behind: false, ...o,
   });
   const on = (m: McpFacts | null, o: Partial<Facts> = {}): Facts => ({ ...float2(), mcp: m, ...o });
   const checks = (f: Facts) => Object.fromEntries(doctorChecks(f).map(x => [`${x.group}/${x.name}`, x]));
@@ -551,17 +551,17 @@ describe("the remote MCP gateway's unit (ep0ch mcp serve --http)", () => {
   });
 
   test("what systemd loaded (drop-ins included) says which door it runs", () => {
-    const shown = "ExecStart={ path=/home/evan/.local/bin/with-secrets ; argv[]=/home/evan/.local/bin/with-secrets clerk -- /home/evan/.bun/bin/bun src/main.ts mcp serve --http --port 8792 ; ignore_errors=no ; start_time=[n/a] ; stop_time=[n/a] ; pid=0 ; code=(null) ; status=0/0 }\nWorkingDirectory=/home/evan/projects/ep0ch/packages/door";
-    expect(doorOfShown(shown, "/home/evan")).toBe("/home/evan/projects/ep0ch/packages/door");
-    expect(doorOfShown(shown.replace("bun src/main.ts", "bun /srv/other/packages/door/src/main.ts"), "/home/evan")).toBe("/srv/other/packages/door");
-    expect(doorOfShown("ExecStart={ path=/bin/true ; argv[]=/bin/true ; }\nWorkingDirectory=/x", "/home/evan")).toBeNull();
-    expect(doorOfShown("ExecStart={ path=/b ; argv[]=bun src/main.ts mcp serve --http ; }\nWorkingDirectory=", "/home/evan")).toBeNull();
+    const shown = "ExecStart={ path=/home/wren/.local/bin/with-secrets ; argv[]=/home/wren/.local/bin/with-secrets clerk -- /home/wren/.bun/bin/bun src/main.ts mcp serve --http --port 8792 ; ignore_errors=no ; start_time=[n/a] ; stop_time=[n/a] ; pid=0 ; code=(null) ; status=0/0 }\nWorkingDirectory=/home/wren/projects/ep0ch/packages/door";
+    expect(doorOfShown(shown, "/home/wren")).toBe("/home/wren/projects/ep0ch/packages/door");
+    expect(doorOfShown(shown.replace("bun src/main.ts", "bun /srv/other/packages/door/src/main.ts"), "/home/wren")).toBe("/srv/other/packages/door");
+    expect(doorOfShown("ExecStart={ path=/bin/true ; argv[]=/bin/true ; }\nWorkingDirectory=/x", "/home/wren")).toBeNull();
+    expect(doorOfShown("ExecStart={ path=/b ; argv[]=bun src/main.ts mcp serve --http ; }\nWorkingDirectory=", "/home/wren")).toBeNull();
   });
 
   test("on the checkout's code: nothing to do; the checkout updated in this run, or moved since it started: restarted, said in the plan", () => {
     expect(mcpStep(on(gw()), false)).toMatchObject({ id: "mcp", status: "skip", why: "the gateway runs the current code (systemd ep0ch-mcp.service, 1111111)" });
     expect(mcpStep(on(gw()), true)).toMatchObject({ status: "do", why: expect.stringContaining("the ep0ch checkout is updated in this run"), commands: ["systemctl --user restart ep0ch-mcp.service"] });
-    const moved = on(gw({ runs: "0000000ffff", behind: true }), { repo: { ...float2().repo, checkout: checkout("/home/evan/projects/ep0ch", { head: "2222222bbbb", upstream: "2222222bbbb" }) } });
+    const moved = on(gw({ runs: "0000000ffff", behind: true }), { repo: { ...float2().repo, checkout: checkout("/home/wren/projects/ep0ch", { head: "2222222bbbb", upstream: "2222222bbbb" }) } });
     expect(mcpStep(moved, false)).toMatchObject({ status: "do", why: expect.stringContaining("it started on 0000000, and the checkout is at 2222222 now") });
     // In the plan: after the host it talks to, before the sessions.
     const ids = buildPlan(moved, opts()).steps.map(s => `${s.id}:${s.status}`);
@@ -570,7 +570,7 @@ describe("the remote MCP gateway's unit (ep0ch mcp serve --http)", () => {
   });
 
   test("another checkout's gateway, or one not running, is left alone and said", () => {
-    expect(mcpStep(on(gw({ door: "/home/evan/projects/ep0ch-wt-x/packages/door", behind: true })), true)).toMatchObject({ status: "skip", why: expect.stringContaining("not this checkout's door") });
+    expect(mcpStep(on(gw({ door: "/home/wren/projects/ep0ch-wt-x/packages/door", behind: true })), true)).toMatchObject({ status: "skip", why: expect.stringContaining("not this checkout's door") });
     const down = gw({ unit: { ...gw().unit, state: { active: false, lastExit: "1", detail: "systemd: failed (failed), last exit 1" } }, startedAt: undefined, runs: undefined, behind: undefined });
     expect(mcpStep(on(down), true)).toMatchObject({ status: "skip", why: expect.stringContaining("isn't running (systemd: failed (failed), last exit 1)") });
   });
@@ -614,7 +614,7 @@ describe("the doctor", () => {
     expect(c["outlines/host unit"]).toMatchObject({ status: "behind" });
     expect(c["outlines/host unit"]!.fix).toContain("drop OUTLINER_STATE_DIR");
     expect(c["plugin/in Herdr"]!.status).toBe("ok");
-    expect(c["ep0ch/ep0ch on PATH"]).toMatchObject({ status: "behind", fix: "ln -sfn /home/evan/projects/ep0ch/packages/door/src/main.ts /home/evan/.local/bin/ep0ch" });
+    expect(c["ep0ch/ep0ch on PATH"]).toMatchObject({ status: "behind", fix: "ln -sfn /home/wren/projects/ep0ch/packages/door/src/main.ts /home/wren/.local/bin/ep0ch" });
   });
 
   test("the door a Claude started here reaches: the rule that matched, or the command that starts one (PIE-715)", () => {
@@ -1659,7 +1659,7 @@ test("install records to the folder's machine without a local host", async () =>
 // one install ends on. Kitty counted 14 host restarts in one night of docs- and mod-only merges.
 describe("restarts only on a change to the code each service runs (PIE-1397)", () => {
   const OLD = "1111111aaaa", DOCS = "2222222bbbb", CODE = "3333333cccc";
-  const home = "/home/evan", repo = `${home}/projects/ep0ch`;
+  const home = "/home/wren", repo = `${home}/projects/ep0ch`;
   const sd: HostUnit = { kind: "systemd", path: `${home}/.config/systemd/user/outliner-host.service`, name: "outliner-host.service",
     program: `${repo}/packages/outliner/src/host-main.ts`, outlines: `${home}/outlines`, stale: [], state: { active: true, pid: 77, detail: "systemd: active (running), pid 77" } };
   const docsOnly = [".claude/skills/loki/SKILL.md", "AGENTS.md", "packages/claude-mod/hooks/stop.ts", "packages/outliner/test/store.test.ts"];

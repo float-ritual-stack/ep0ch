@@ -125,4 +125,3 @@ Limits: 64 KiB configuration/manifest, 256 KiB request, 1 MiB stdout, 15-second 
 
 `bun run test/e2e/resource-extensions.ts` installs a standalone fixture outside the checkout and uses the live Resource reader to refresh, update, disable, re-enable, and show configuration/credential failures. This does not prove live Jira credentials or laptop installation.
 
-Design evidence: [repository reconnaissance](../research/resource-extension-recon.md).

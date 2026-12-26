@@ -22,7 +22,7 @@ For script blocks, host API calls and invocation paths, read [ep0ch-outline: Scr
 | Before you… | Read |
 |---|---|
 | plan any door feature | packages/door `docs/UI-GRAMMAR.md`, [Before adding a feature](../../docs/UI-GRAMMAR.md#before-adding-a-feature) (the reuse map) and the glossary (§1) |
-| plan any outliner feature | packages/outliner `CONTRIBUTING.md`, "Source boundaries"; the root `CONTRIBUTING.md`, "Architecture pass"; `docs/ARCHITECTURE.md` |
+| plan any outliner feature | the root `CONTRIBUTING.md`, "Architecture pass" |
 | touch the agent interface | packages/door `docs/AGENT-INTERFACE.md`; `packages/claude-mod/README.md` |
 | change workboard state | the live **How this workboard works** block (the root `AGENTS.md` names it) and the `outliner-workflow` skill's roadmap reference |
 | build or change an extension | packages/outliner `docs/extensions/README.md` (the contract, the four kinds, `@name` agents, worked examples); the door draws what `extensions.list` gives (`src/extensions.ts`) |
